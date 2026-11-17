@@ -56,7 +56,7 @@ export default function AdminPage() {
 
   const nextRunAt: string | undefined = undefined; // still optional
 
-  const handleRunRaffle = () => {
+  const handleRunRaffle = async () => {
     const cycle = currentRaffleQ.data?.cycle;
     if (!cycle) return;
     runRaffle("2025-Q1");
@@ -72,7 +72,6 @@ export default function AdminPage() {
             registeredCount={registeredCount}
             totalResidents={residentRows.length}
             onRunRaffle={handleRunRaffle}
-            isRunning={isRunning}
           />
         </section>
 

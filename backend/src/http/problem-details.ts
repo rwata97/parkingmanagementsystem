@@ -58,12 +58,19 @@ export function createProblemDetails(
   };
 }
 
+function getErrorStatus(error: Error): number {
+  if ("statusCode" in error && typeof error.statusCode === "number" && error.statusCode >= 400 && error.statusCode <= 599) {
+    return error.statusCode;
+  }
+  return ensureHttpError(error).statusCode;
+}
+
 export const problemDetailsResultHandler = new ResultHandler({
   positive: (outputSchema) => outputSchema,
   negative: problemDetailsSchema,
   handler: ({ output, error, response, request }) => {
     if (error) {
-      const status = ensureHttpError(error).statusCode;
+      const status = getErrorStatus(error);
       const detail = status >= 500 ? undefined : error.message;
       const errors = error instanceof InputValidationError ? toValidationErrors(error) : undefined;
       response
@@ -85,7 +92,7 @@ export const problemDetailsResultHandler = new ResultHandler({
 });
 
 export const applicationErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {
-  const status = ensureHttpError(error).statusCode;
+  const status = error instanceof Error ? getErrorStatus(error) : 500;
   const parseFailure =
     typeof error === "object" &&
     error !== null &&

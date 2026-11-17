@@ -1,14 +1,18 @@
 import { AppShell } from "@/components/organisms";
 import { Badge, Button, Heading, Text } from "@/components/atoms";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/molecules";
+import { useNavigate } from "react-router-dom";
+import { Routes } from "@/Routes";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useResidentRaffleHistory } from "@/hooks/useResidentRaffleHistory";
 import { useRegisterForRaffle } from "@/hooks/useRegisterForRaffle";
 import { useSpots } from "@/hooks/useSpots";
 import { useCurrentRaffle } from "@/hooks/useCurrentRaffle";
+import { AccountDeletionSection } from "./AccountDeletionSection";
 
 export default function ResidentPage() {
-  const { user } = useAuth();
+  const { user, deleteAccount } = useAuth();
+  const navigate = useNavigate();
 
   const currentQ = useCurrentRaffle();
   const spotsQ = useSpots();
@@ -99,6 +103,13 @@ export default function ResidentPage() {
             </Table>
           </div>
         </section>
+
+        {user?.role === "RESIDENT" && (
+          <AccountDeletionSection onDelete={async (password) => {
+            await deleteAccount(password);
+            navigate(Routes.Login, { replace: true });
+          }} />
+        )}
       </div>
     </AppShell>
   );

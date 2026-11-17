@@ -4,21 +4,23 @@ import {
   getCurrentRaffle,
   getRaffles,
   getRafflesById,
-  getUser,
   getResidentRaffleHistory,
   getSpots,
   getResidents,
+  getAuthSession,
 } from "./handlers/get";
 
 import {
   postRegisterForRaffles,
   postRunRaffle,
-  postLogout,
-  postLogin,
-  postRegister,
   postResetRequest,
   postRequestResetConfirm,
+  postAuthSignIn,
+  postAuthSignUp,
+  postAuthSignOut,
 } from "./handlers/post";
+import { deleteAccount } from "./handlers/delete";
+import { putAccountVehicle } from "./handlers/put";
 
 export interface HandlerConfig {
   mockData?: any;
@@ -39,10 +41,6 @@ const queries: HandlerConfig[] = [
   {
     handler: getCurrentRaffle,
     operationName: "getCurrentRaffle",
-  },
-  {
-    handler: getUser,
-    operationName: "getUser",
   },
   {
     handler: getResidentRaffleHistory,
@@ -70,18 +68,6 @@ const mutations: HandlerConfig[] = [
     operationName: "postRunRaffle",
   },
   {
-    handler: postLogout,
-    operationName: "postLogout",
-  },
-  {
-    handler: postLogin,
-    operationName: "postLogin",
-  },
-  {
-    handler: postRegister,
-    operationName: "postRegister",
-  },
-  {
     handler: postResetRequest,
     operationName: "postResetRequest",
   },
@@ -91,9 +77,19 @@ const mutations: HandlerConfig[] = [
   },
 ];
 
-const handlers = [
-  ...queries.map((q) => q.handler),
-  ...mutations.map((m) => m.handler),
+export const backendContractHandlers: HttpHandler[] = [
+  getAuthSession,
+  postAuthSignIn,
+  postAuthSignUp,
+  postAuthSignOut,
+  deleteAccount,
+  putAccountVehicle,
 ];
 
-export default handlers as HttpHandler[];
+const handlers: HttpHandler[] = [
+  ...backendContractHandlers,
+  ...queries.flatMap((query) => query.handler ? [query.handler] : []),
+  ...mutations.flatMap((mutation) => mutation.handler ? [mutation.handler] : []),
+];
+
+export default handlers;

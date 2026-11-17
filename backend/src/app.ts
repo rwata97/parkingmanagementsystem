@@ -40,6 +40,7 @@ export function createApp({ config, checkDatabase, authHandler, additionalRoutin
   const apiConfig = createConfig({
     app,
     cors: false,
+    inputSources: { delete: ["body", "query", "params"] },
     startupLogo: false,
     logger: { level: config.NODE_ENV === "production" ? "warn" : "info" },
     errorHandler: problemDetailsResultHandler,

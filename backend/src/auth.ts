@@ -1,5 +1,7 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { eq } from "drizzle-orm";
 import { getConfig } from "./config.js";
 import { db } from "./db/client.js";
 import { authSchema } from "./models/schema.js";
@@ -19,6 +21,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false,
+    minPasswordLength: 6,
   },
   user: {
     additionalFields: {
@@ -32,6 +35,25 @@ export const auth = betterAuth({
         type: "date",
         required: false,
         input: false,
+      },
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (newSession) => {
+          const [record] = await db
+            .select({ deletedAt: authSchema.user.deletedAt })
+            .from(authSchema.user)
+            .where(eq(authSchema.user.id, newSession.userId))
+            .limit(1);
+          if (record?.deletedAt) {
+            throw APIError.from("UNAUTHORIZED", {
+              message: "Invalid email or password",
+              code: "INVALID_EMAIL_OR_PASSWORD",
+            });
+          }
+        },
       },
     },
   },

@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useSpots, type Spot } from "./useSpots";
 import { fetchAPI } from "@/lib/fetchAPI";
 
-vi.mock("@/lib/api", () => ({
-  api: vi.fn(),
+vi.mock("@/lib/fetchAPI", () => ({
+  fetchAPI: vi.fn(),
 }));
 
 const apiMock = fetchAPI as unknown as ReturnType<typeof vi.fn>;

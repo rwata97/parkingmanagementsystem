@@ -5,90 +5,53 @@ import {
   UseQueryResult,
   UseMutationResult,
 } from "@tanstack/react-query";
-import { fetchAPI } from "@/lib/fetchAPI";
+import { accountApi, type AccountUser, type AuthResult, type Role, type VehicleDetails } from "@/services/accountApi";
 
-export type Role = "ADMIN" | "RESIDENT";
-export type User = { id: string; name: string; email: string; role: Role };
+export type { Role, VehicleDetails };
+export type User = AccountUser;
+export type AuthResponse = AuthResult;
 
-type AuthResponse = {
-  token: string;
-  role: Role;
-  userId: string;
-  name: string;
-  vehicle?: Record<string, string>;
-};
-
-export function useCurrentUser(): UseQueryResult<User, Error> {
-  return useQuery<User>({
+export function useCurrentUser(): UseQueryResult<User | null, Error> {
+  return useQuery<User | null>({
     queryKey: ["auth", "me"],
-    queryFn: () => fetchAPI<User>("/api/auth/me"),
-    staleTime: 5 * 60 * 1000, // 5 min
-    retry: false, // no retry on 401
+    queryFn: () => accountApi.currentUser(),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }
 
-export function useLogin(): UseMutationResult<
-  AuthResponse,
-  Error,
-  {
-    email: string;
-    password: string;
-    vehicle?: Record<string, string>;
-  }
-> {
+export function useLogin(): UseMutationResult<AuthResponse, Error, { email: string; password: string }> {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (vars) => {
-      const data = await fetchAPI<AuthResponse>("/api/auth/login", {
-        method: "POST",
-        body: JSON.stringify(vars),
-      });
-
-      return data;
-    },
-    onSuccess: () => {
-      // refetch /api/auth/me so the UI gets the logged-in user
-      qc.invalidateQueries({ queryKey: ["auth", "me"] });
-    },
+    mutationFn: (input) => accountApi.signIn(input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["auth", "me"] }),
   });
 }
 
 export function useRegister(): UseMutationResult<
   AuthResponse,
   Error,
-  {
-    name: string;
-    email: string;
-    password: string;
-    vehicle?: Record<string, string>;
-  }
+  { name: string; email: string; password: string; vehicle?: VehicleDetails }
 > {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (vars) => {
-      const data = await fetchAPI<AuthResponse>("/api/auth/register", {
-        method: "POST",
-        body: JSON.stringify(vars),
-      });
-
-      // Cookie with token is set by backend
-
-      return data;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["auth", "me"] });
-    },
+    mutationFn: (input) => accountApi.signUp(input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["auth", "me"] }),
   });
 }
 
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      await fetchAPI("/api/auth/logout", { method: "POST" });
-    },
-    onSuccess: () => {
-      qc.removeQueries({ queryKey: ["auth"] });
-    },
+    mutationFn: () => accountApi.signOut(),
+    onSuccess: () => qc.removeQueries({ queryKey: ["auth"] }),
+  });
+}
+
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (currentPassword: string) => accountApi.deleteAccount(currentPassword),
+    onSuccess: () => qc.removeQueries({ queryKey: ["auth"] }),
   });
 }
