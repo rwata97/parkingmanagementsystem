@@ -14,8 +14,8 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: ["./src/setupTests.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
-    exclude: ["node_modules", "_mocks_/**", "msw/**"],
+    include: ["src/**/*.{test,spec}.{ts,tsx}", "msw/**/*.{test,spec}.{ts,tsx}"],
+    exclude: ["node_modules", "_mocks_/**"],
     coverage: {
       provider: "v8",
       reporter: ["text", "html"],

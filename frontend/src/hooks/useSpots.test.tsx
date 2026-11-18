@@ -28,7 +28,7 @@ describe("useSpots", () => {
       { id: "A2", status: "available" },
     ];
 
-    apiMock.mockResolvedValueOnce(mockSpots);
+    apiMock.mockResolvedValueOnce({ items: mockSpots, total: mockSpots.length, limit: 100, offset: 0 });
 
     const queryClient = new QueryClient();
     const wrapper = createWrapper(queryClient);
@@ -38,7 +38,7 @@ describe("useSpots", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(apiMock).toHaveBeenCalledTimes(1);
-    expect(apiMock).toHaveBeenCalledWith("/api/spots");
+    expect(apiMock).toHaveBeenCalledWith("/api/v1/spots?limit=100&offset=0");
     expect(result.current.data).toEqual(mockSpots);
   });
 });

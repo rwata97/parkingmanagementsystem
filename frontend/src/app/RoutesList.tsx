@@ -6,6 +6,7 @@ import {
 } from "react-router-dom";
 import { useAuth } from "@/components/auth/AuthProvider"; // ⬅️ adjust path
 import { Routes } from "../Routes";
+import RouteError from "@/components/pages/RouteError";
 
 const Login = lazy(() => import("@/components/pages/LoginPage"));
 const Resident = lazy(() => import("@/components/pages/ResidentPage"));
@@ -40,6 +41,7 @@ function RequireAuth({ role, children }: RequireAuthProps) {
 const routes: RouteObject[] = [
   {
     path: Routes.Login,
+    errorElement: <RouteError />,
     element: (
       <Suspense fallback={null}>
         <Login />
@@ -48,6 +50,7 @@ const routes: RouteObject[] = [
   },
   {
     path: Routes.Register,
+    errorElement: <RouteError />,
     element: (
       <Suspense fallback={null}>
         <Register />
@@ -56,6 +59,7 @@ const routes: RouteObject[] = [
   },
   {
     path: Routes.Home,
+    errorElement: <RouteError />,
     element: (
       <RequireAuth>
         <Suspense fallback={null}>
@@ -66,6 +70,7 @@ const routes: RouteObject[] = [
   },
   {
     path: Routes.Admin,
+    errorElement: <RouteError />,
     element: (
       <RequireAuth role="ADMIN">
         <Suspense fallback={null}>
@@ -77,6 +82,7 @@ const routes: RouteObject[] = [
 
   {
     path: "*",
+    errorElement: <RouteError />,
     element: (
       <Suspense fallback={null}>
         <NotFound />

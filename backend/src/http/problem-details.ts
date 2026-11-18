@@ -14,6 +14,7 @@ export const problemDetailsSchema = z.object({
   status: z.number().int(),
   detail: z.string().optional(),
   instance: z.string().optional(),
+  code: z.string().optional(),
   errors: z.array(validationErrorSchema).optional(),
 });
 
@@ -45,15 +46,17 @@ export function createProblemDetails(
   detail?: string,
   instance?: string,
   errors?: ValidationError[],
+  problem?: { type?: string; code?: string },
 ): ProblemDetails {
   return {
-    type: status === 400 && errors?.length
+    type: problem?.type ?? (status === 400 && errors?.length
       ? "urn:parking-management:problem:validation-failed"
-      : `urn:parking-management:problem:http-${status}`,
+      : `urn:parking-management:problem:http-${status}`),
     title: statusTitles[status] ?? "Request Failed",
     status,
     ...(status < 500 && detail ? { detail } : {}),
     ...(instance ? { instance } : {}),
+    ...(problem?.code ? { code: problem.code } : {}),
     ...(errors?.length ? { errors } : {}),
   };
 }
@@ -73,10 +76,13 @@ export const problemDetailsResultHandler = new ResultHandler({
       const status = getErrorStatus(error);
       const detail = status >= 500 ? undefined : error.message;
       const errors = error instanceof InputValidationError ? toValidationErrors(error) : undefined;
+      const problem = error && "problemType" in error
+        ? { type: String(error.problemType), ...( "code" in error ? { code: String(error.code) } : {}) }
+        : undefined;
       response
         .status(status)
         .type("application/problem+json")
-        .json(createProblemDetails(status, detail, request.path, errors));
+        .json(createProblemDetails(status, detail, request.path, errors, problem));
       return;
     }
     if (
@@ -107,8 +113,11 @@ export const applicationErrorHandler: ErrorRequestHandler = (error, request, res
         ? error.message
         : undefined;
   const errors = error instanceof InputValidationError ? toValidationErrors(error) : undefined;
+  const problem = error && typeof error === "object" && "problemType" in error
+    ? { type: String(error.problemType), ...( "code" in error ? { code: String(error.code) } : {}) }
+    : undefined;
   response
     .status(status)
     .type("application/problem+json")
-    .json(createProblemDetails(status, detail, request.path, errors));
+    .json(createProblemDetails(status, detail, request.path, errors, problem));
 };

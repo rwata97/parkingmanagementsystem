@@ -11,11 +11,14 @@ const titles: Record<number, string> = {
   500: "Internal Server Error",
 };
 
-export function problemResponse(status: number, detail?: string, instance?: string) {
+export function problemResponse(status: number, detail?: string, instance?: string, problem?: { code?: string; type?: string }) {
   return HttpResponse.json({
-    type: `urn:parking-management:problem:http-${status}`,
+    type: problem?.type ?? (problem?.code
+      ? `urn:parking-management:problem:${problem.code.toLowerCase().replaceAll("_", "-")}`
+      : `urn:parking-management:problem:http-${status}`),
     title: titles[status] ?? "Request Failed",
     status,
+    ...(problem?.code ? { code: problem.code } : {}),
     ...(status < 500 && detail ? { detail } : {}),
     ...(instance ? { instance } : {}),
   }, {

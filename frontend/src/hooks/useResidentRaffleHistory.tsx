@@ -1,11 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchAPI } from "@/lib/fetchAPI";
+import { raffleApi, type ResidentHistory } from "@/services/raffleApi";
 
-export type ResidentHistoryRow = {
-  cycle: string;
-  result: "Selected" | "Not selected";
-  spot: string | null;
-};
+export type ResidentHistoryRow = ResidentHistory;
 
 type UseResidentRaffleHistoryResult = {
   history: ResidentHistoryRow[];
@@ -19,8 +15,7 @@ export function useResidentRaffleHistory(
 ): UseResidentRaffleHistoryResult {
   const q = useQuery<ResidentHistoryRow[]>({
     queryKey: ["resident", "raffleHistory"],
-    queryFn: () =>
-      fetchAPI<ResidentHistoryRow[]>("/api/resident/raffle-history"),
+    queryFn: raffleApi.history,
     enabled, // don't run until user is known
     staleTime: 60_000,
   });

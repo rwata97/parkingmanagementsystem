@@ -29,31 +29,22 @@ describe("useRegisterForRaffle", () => {
     const queryClient = new QueryClient();
     const wrapper = createWrapper(queryClient);
 
-    const { result } = renderHook(() => useRegisterForRaffle("resident-123"), {
-      wrapper,
-    });
+    const { result } = renderHook(() => useRegisterForRaffle(), { wrapper });
 
     await result.current.mutateAsync();
 
     expect(apiMock).toHaveBeenCalledTimes(1);
-    expect(apiMock).toHaveBeenCalledWith("/api/raffles/register", {
-      method: "POST",
-      body: JSON.stringify({ residentId: "resident-123" }),
-    });
+    expect(apiMock).toHaveBeenCalledWith("/api/v1/raffles/register", { method: "POST" });
   });
 
-  it("throws an error if residentId is missing", async () => {
+  it("does not take a caller supplied resident id", async () => {
+    apiMock.mockResolvedValueOnce({ registered: true, cycle: "2027-Q1" });
     const queryClient = new QueryClient();
     const wrapper = createWrapper(queryClient);
 
-    const { result } = renderHook(() => useRegisterForRaffle(undefined), {
-      wrapper,
-    });
+    const { result } = renderHook(() => useRegisterForRaffle(), { wrapper });
 
-    await expect(result.current.mutateAsync()).rejects.toThrow(
-      "Cannot register raffle: missing residentId"
-    );
-
-    expect(apiMock).not.toHaveBeenCalled();
+    await expect(result.current.mutateAsync()).resolves.toEqual({ registered: true, cycle: "2027-Q1" });
+    expect(apiMock).toHaveBeenCalledWith("/api/v1/raffles/register", { method: "POST" });
   });
 });

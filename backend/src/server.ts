@@ -5,6 +5,8 @@ import { getConfig } from "./config.js";
 import { createAccountController, type AccountAuthApi } from "./controllers/account.controller.js";
 import { sqlClient } from "./db/client.js";
 import { checkDatabase } from "./models/health.model.js";
+import { createRaffleController, type RaffleAuthApi } from "./controllers/raffle.controller.js";
+import { startCycleScheduler } from "./services/cycle-scheduler.js";
 
 const config = getConfig();
 const app = createApp({
@@ -12,9 +14,14 @@ const app = createApp({
   checkDatabase,
   authHandler: toNodeHandler(auth),
   additionalRouting: {
-    api: { v1: { account: createAccountController(auth.api as unknown as AccountAuthApi, config) } },
+    api: { v1: {
+      account: createAccountController(auth.api as unknown as AccountAuthApi, config),
+      ...createRaffleController(auth.api as unknown as RaffleAuthApi, config),
+    } },
   },
 });
+
+const stopCycleScheduler = startCycleScheduler();
 
 const server = app.listen(config.PORT, () => {
   console.info(`Parking management API listening on port ${config.PORT}`);
@@ -22,6 +29,7 @@ const server = app.listen(config.PORT, () => {
 
 async function shutdown(signal: string) {
   console.info(`Received ${signal}; shutting down.`);
+  stopCycleScheduler();
   server.close(async () => {
     await sqlClient.end({ timeout: 5 });
     process.exit(0);

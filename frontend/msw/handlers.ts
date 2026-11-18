@@ -21,6 +21,7 @@ import {
 } from "./handlers/post";
 import { deleteAccount } from "./handlers/delete";
 import { putAccountVehicle } from "./handlers/put";
+import { raffleV1Handlers } from "./handlers/raffleV1";
 
 export interface HandlerConfig {
   mockData?: any;
@@ -78,6 +79,7 @@ const mutations: HandlerConfig[] = [
 ];
 
 export const backendContractHandlers: HttpHandler[] = [
+  ...raffleV1Handlers,
   getAuthSession,
   postAuthSignIn,
   postAuthSignUp,
@@ -87,6 +89,7 @@ export const backendContractHandlers: HttpHandler[] = [
 ];
 
 const handlers: HttpHandler[] = [
+  ...raffleV1Handlers,
   ...backendContractHandlers,
   ...queries.flatMap((query) => query.handler ? [query.handler] : []),
   ...mutations.flatMap((mutation) => mutation.handler ? [mutation.handler] : []),

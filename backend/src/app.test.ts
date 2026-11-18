@@ -6,6 +6,7 @@ import { EndpointsFactory } from "express-zod-api";
 import { z } from "zod";
 import { createApp } from "./app.js";
 import type { AppConfig } from "./config.js";
+import { createRaffleController } from "./controllers/raffle.controller.js";
 import { createProblemDetails, problemDetailsResultHandler } from "./http/problem-details.js";
 
 const testConfig: AppConfig = {
@@ -84,6 +85,40 @@ test("health reports database availability and generated OpenAPI includes the en
       get?: { responses?: Record<string, unknown> };
     } | undefined;
     assert.ok(healthPath?.get?.responses?.["503"]);
+  });
+});
+
+test("raffle routes are versioned, documented, and reject anonymous access", async () => {
+  const routing = createRaffleController({ getSession: async () => null }, testConfig);
+  const app = createApp({
+    config: testConfig,
+    checkDatabase: async () => undefined,
+    additionalRouting: { api: { v1: routing } },
+  });
+  await withServer(app, async (baseUrl) => {
+    const spec = await fetch(`${baseUrl}/api/v1/openapi.json`).then((response) => response.json()) as { paths?: Record<string, unknown> };
+    for (const path of [
+      "/api/v1/raffles/current",
+      "/api/v1/raffles/register",
+      "/api/v1/resident/raffle-history",
+      "/api/v1/spots",
+      "/api/v1/residents",
+      "/api/v1/admin/raffles",
+      "/api/v1/admin/cycles/list",
+      "/api/v1/admin/cycles/{id}/run",
+    ]) assert.ok(spec.paths?.[path], `OpenAPI should include ${path}`);
+
+    const response = await fetch(`${baseUrl}/api/v1/raffles/current`);
+    assert.equal(response.status, 401);
+    assert.match(response.headers.get("content-type") ?? "", /application\/problem\+json/);
+    assert.deepEqual(await response.json().then((body: { code?: string; status?: number }) => body), {
+      type: "urn:parking-management:problem:unauthorized",
+      title: "Unauthorized",
+      status: 401,
+      detail: "A signed-in session is required.",
+      instance: "/api/v1/raffles/current",
+      code: "UNAUTHORIZED",
+    });
   });
 });
 
