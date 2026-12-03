@@ -57,8 +57,21 @@ After changing the Drizzle schema, run `npm run db:generate`, review the generat
 - Application and Better Auth JSON errors are normalized to RFC 9457 Problem Details with `application/problem+json`. Application validation errors include safe `path`, `code`, and `message` entries.
 - Drizzle owns the initial authentication and parking domain schema in a single migration history. The initial spot inventory is not seeded because its contents are still an open question.
 
+## Application endpoints
+
+Custom endpoints are mounted under `/api/v1` and implemented as Controller → Service → Model flows:
+
+- `GET /raffles/current` and `POST /raffles/register` provide the current cycle and resident registration.
+- `GET /resident/raffle-history` returns the signed-in resident's history.
+- `GET /spots` returns role-filtered inventory.
+- `GET /residents`, `GET /admin/raffles`, and `GET /admin/cycles/list` provide administrator views.
+- `POST /admin/cycles/:id/start`, `/close`, `/reopen`, and `/run` manage cycle registration and execute a raffle.
+- `PUT /account/vehicle` saves the signed-in resident's vehicle; `DELETE /account` deletes the resident account while retaining raffle history.
+
+The exact schemas and status codes are published in `/api/v1/openapi.json`. Better Auth owns signup, sign-in, sign-out, and session endpoints under `/api/v1/auth`.
+
 ## MVC organization
 
 The frontend owns the View. Backend Controllers are express-zod-api endpoint definitions that validate HTTP input, invoke a Service, and return the established JSON contract. Services implement use cases and authorization; Models own Drizzle-backed data access. Express composition, Better Auth, and shared HTTP middleware remain infrastructure. The health endpoint demonstrates the Controller → Service → Model flow. See [ADR 0005](../docs/adr/0005-backend-mvc-organization.md).
 
-This foundation does not yet implement resident reads, registration, account deletion, cycle provisioning or administration, or raffle execution. Those follow-up slices must use the session identity, authorization rules, and data flows recorded in the ADRs and architecture diagrams. The frontend's existing MSW behavior remains unchanged.
+The API includes account lifecycle, resident and administrator reads, vehicle updates, cycle lifecycle, registration, and raffle execution. The frontend selects backend mode in development when `/api/v1/health` confirms both API and database readiness; otherwise it falls back to MSW. In backend mode, MSW continues to handle only the unversioned mock-only routes. Test-user, inventory, and registration seed scripts are development-only; do not use their default credentials outside a disposable local environment.
