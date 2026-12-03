@@ -4,6 +4,7 @@ import { Routes } from "@/Routes";
 import { Button, Heading, Text } from "@/components/atoms";
 import { TextField } from "@/components/molecules";
 import { useAuth } from "@/components/auth/AuthProvider";
+import type { VehicleDetails } from "@/hooks/useAuthQuery";
 
 type Role = "ADMIN" | "RESIDENT";
 
@@ -34,10 +35,13 @@ export default function RegisterPage() {
     if (vehicleType !== "NONE" && !vehiclePlate.trim())
       return setError("License plate is required for selected vehicle type");
 
-    const vehicle =
+    const vehicle: VehicleDetails | undefined =
       vehicleType === "NONE"
         ? undefined
-        : { type: vehicleType.toLowerCase(), plate: vehiclePlate.trim() }; // e.g. { type: 'car', plate: 'ABC123' }
+        : {
+            type: vehicleType.toLowerCase() as VehicleDetails["type"],
+            plate: vehiclePlate.trim(),
+          };
 
     setLoading(true);
     try {

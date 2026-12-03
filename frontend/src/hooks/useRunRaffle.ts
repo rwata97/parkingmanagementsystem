@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchAPI } from "@/lib/fetchAPI";
+import { raffleApi } from "@/services/raffleApi";
 import type { Raffle } from "./useRafflesList";
 
 type UseRunRaffleResult = {
@@ -14,18 +14,13 @@ export function useRunRaffle(): UseRunRaffleResult {
 
   const mutation = useMutation({
     mutationFn: (cycle: string) =>
-      fetchAPI<Raffle>("/api/admin/raffle", {
-        method: "POST",
-        body: JSON.stringify({ cycle }),
-      }),
+      raffleApi.run(cycle),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "raffles", "list"] });
+      qc.invalidateQueries({ queryKey: ["admin", "cycles"] });
       qc.invalidateQueries({ queryKey: ["raffles", "current"] });
       qc.invalidateQueries({ queryKey: ["spots", "all"] });
-    },
-    onError: (error) => {
-      console.error(error);
-      console.log("error", error);
+      qc.invalidateQueries({ queryKey: ["resident", "raffleHistory"] });
     },
   });
 

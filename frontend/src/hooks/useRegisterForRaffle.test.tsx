@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRegisterForRaffle } from "./useRegisterForRaffle";
 import { fetchAPI } from "@/lib/fetchAPI";
 
-vi.mock("@/lib/api", () => ({
-  api: vi.fn(),
+vi.mock("@/lib/fetchAPI", () => ({
+  fetchAPI: vi.fn(),
 }));
 
 const apiMock = fetchAPI as unknown as ReturnType<typeof vi.fn>;
@@ -22,37 +22,17 @@ describe("useRegisterForRaffle", () => {
     vi.clearAllMocks();
   });
 
-  it("calls /api/raffles/register with residentId when mutateAsync is called", async () => {
+  it("calls the versioned API without accepting a resident id", async () => {
     apiMock.mockResolvedValueOnce({ ok: true });
 
     const queryClient = new QueryClient();
     const wrapper = createWrapper(queryClient);
 
-    const { result } = renderHook(() => useRegisterForRaffle("resident-123"), {
-      wrapper,
-    });
+    const { result } = renderHook(() => useRegisterForRaffle(), { wrapper });
 
     await result.current.mutateAsync();
 
     expect(apiMock).toHaveBeenCalledTimes(1);
-    expect(apiMock).toHaveBeenCalledWith("/api/raffles/register", {
-      method: "POST",
-      body: JSON.stringify({ residentId: "resident-123" }),
-    });
-  });
-
-  it("throws an error if residentId is missing", async () => {
-    const queryClient = new QueryClient();
-    const wrapper = createWrapper(queryClient);
-
-    const { result } = renderHook(() => useRegisterForRaffle(undefined), {
-      wrapper,
-    });
-
-    await expect(result.current.mutateAsync()).rejects.toThrow(
-      "Cannot register raffle: missing residentId"
-    );
-
-    expect(apiMock).not.toHaveBeenCalled();
+    expect(apiMock).toHaveBeenCalledWith("/api/v1/raffles/register", { method: "POST" });
   });
 });

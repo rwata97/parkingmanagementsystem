@@ -1,20 +1,24 @@
 import { AppShell } from "@/components/organisms";
-import { Badge, Button, Heading, Text } from "@/components/atoms";
+import { Badge, Button, Heading, RequestError, Text } from "@/components/atoms";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/molecules";
+import { useNavigate } from "react-router-dom";
+import { Routes } from "@/Routes";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useResidentRaffleHistory } from "@/hooks/useResidentRaffleHistory";
 import { useRegisterForRaffle } from "@/hooks/useRegisterForRaffle";
 import { useSpots } from "@/hooks/useSpots";
 import { useCurrentRaffle } from "@/hooks/useCurrentRaffle";
+import { AccountDeletionSection } from "./AccountDeletionSection";
 
 export default function ResidentPage() {
-  const { user } = useAuth();
+  const { user, deleteAccount } = useAuth();
+  const navigate = useNavigate();
 
   const currentQ = useCurrentRaffle();
   const spotsQ = useSpots();
   const historyQ = useResidentRaffleHistory(!!user);
 
-  const registerMut = useRegisterForRaffle(user?.id);
+  const registerMut = useRegisterForRaffle();
 
   const loading = currentQ.isLoading || spotsQ.isLoading || historyQ.isLoading;
   const cycle = currentQ.data?.cycle ?? "";
@@ -34,13 +38,17 @@ export default function ResidentPage() {
         </header>
 
         <section className="grid gap-4 md:grid-cols-2">
+          {currentQ.error && <RequestError error={currentQ.error} retry={() => void currentQ.refetch()} />}
+          {spotsQ.error && <RequestError error={spotsQ.error} retry={() => void spotsQ.refetch()} />}
           <div className="rounded-2xl border bg-white p-5">
             <Heading level={3}>Raffle</Heading>
             <Text className="mt-1 text-gray-600">
               {loading ? "Loading raffle…" : `Current cycle: ${cycle || "—"}`}
             </Text>
             <div className="mt-3 flex items-center gap-3">
-              {regOpen ? (
+              {currentQ.data?.registered ? (
+                <Badge tone="success">Registered for {cycle}</Badge>
+              ) : regOpen ? (
                 <Button
                   onClick={() => registerMut.mutate()}
                   disabled={registerMut.isPending || loading}
@@ -49,9 +57,10 @@ export default function ResidentPage() {
                   Register for Raffle
                 </Button>
               ) : (
-                <Badge tone="neutral">Registration Closed</Badge>
+                <Badge tone="neutral">Registration {currentQ.data?.state === "scheduled" ? "Not Open" : "Closed"}</Badge>
               )}
             </div>
+            {registerMut.error && <div className="mt-3"><RequestError error={registerMut.error} /></div>}
           </div>
 
           <div className="rounded-2xl border bg-white p-5">
@@ -59,6 +68,8 @@ export default function ResidentPage() {
             <Text className="mt-1 text-gray-600">
               {loading
                 ? "Checking…"
+                : spotsQ.error
+                ? "Spot details could not be loaded."
                 : currentSpot
                 ? currentSpot
                 : "No spot assigned."}
@@ -68,6 +79,7 @@ export default function ResidentPage() {
 
         <section className="rounded-2xl border bg-white p-5">
           <Heading level={3}>History</Heading>
+          {historyQ.error && <div className="mt-3"><RequestError error={historyQ.error} retry={() => void historyQ.refetch()} /></div>}
           <div className="mt-3 overflow-auto">
             <Table>
               <Thead>
@@ -78,7 +90,9 @@ export default function ResidentPage() {
                 </Tr>
               </Thead>
               <Tbody>
-                {historyQ.isLoading ? (
+                {historyQ.error ? (
+                  <Tr><Td colSpan={3}>History could not be loaded. Use the retry button above.</Td></Tr>
+                ) : historyQ.isLoading ? (
                   <Tr>
                     <Td colSpan={3}>Loading…</Td>
                   </Tr>
@@ -99,6 +113,13 @@ export default function ResidentPage() {
             </Table>
           </div>
         </section>
+
+        {user?.role === "RESIDENT" && (
+          <AccountDeletionSection onDelete={async (password) => {
+            await deleteAccount(password);
+            navigate(Routes.Login, { replace: true });
+          }} />
+        )}
       </div>
     </AppShell>
   );

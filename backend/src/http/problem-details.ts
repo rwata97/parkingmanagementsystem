@@ -14,6 +14,7 @@ export const problemDetailsSchema = z.object({
   status: z.number().int(),
   detail: z.string().optional(),
   instance: z.string().optional(),
+  code: z.string().optional(),
   errors: z.array(validationErrorSchema).optional(),
 });
 
@@ -45,17 +46,26 @@ export function createProblemDetails(
   detail?: string,
   instance?: string,
   errors?: ValidationError[],
+  problem?: { type?: string; code?: string },
 ): ProblemDetails {
   return {
-    type: status === 400 && errors?.length
+    type: problem?.type ?? (status === 400 && errors?.length
       ? "urn:parking-management:problem:validation-failed"
-      : `urn:parking-management:problem:http-${status}`,
+      : `urn:parking-management:problem:http-${status}`),
     title: statusTitles[status] ?? "Request Failed",
     status,
     ...(status < 500 && detail ? { detail } : {}),
     ...(instance ? { instance } : {}),
+    ...(problem?.code ? { code: problem.code } : {}),
     ...(errors?.length ? { errors } : {}),
   };
+}
+
+function getErrorStatus(error: Error): number {
+  if ("statusCode" in error && typeof error.statusCode === "number" && error.statusCode >= 400 && error.statusCode <= 599) {
+    return error.statusCode;
+  }
+  return ensureHttpError(error).statusCode;
 }
 
 export const problemDetailsResultHandler = new ResultHandler({
@@ -63,13 +73,16 @@ export const problemDetailsResultHandler = new ResultHandler({
   negative: problemDetailsSchema,
   handler: ({ output, error, response, request }) => {
     if (error) {
-      const status = ensureHttpError(error).statusCode;
+      const status = getErrorStatus(error);
       const detail = status >= 500 ? undefined : error.message;
       const errors = error instanceof InputValidationError ? toValidationErrors(error) : undefined;
+      const problem = error && "problemType" in error
+        ? { type: String(error.problemType), ...( "code" in error ? { code: String(error.code) } : {}) }
+        : undefined;
       response
         .status(status)
         .type("application/problem+json")
-        .json(createProblemDetails(status, detail, request.path, errors));
+        .json(createProblemDetails(status, detail, request.path, errors, problem));
       return;
     }
     if (
@@ -85,7 +98,7 @@ export const problemDetailsResultHandler = new ResultHandler({
 });
 
 export const applicationErrorHandler: ErrorRequestHandler = (error, request, response, _next) => {
-  const status = ensureHttpError(error).statusCode;
+  const status = error instanceof Error ? getErrorStatus(error) : 500;
   const parseFailure =
     typeof error === "object" &&
     error !== null &&
@@ -100,8 +113,11 @@ export const applicationErrorHandler: ErrorRequestHandler = (error, request, res
         ? error.message
         : undefined;
   const errors = error instanceof InputValidationError ? toValidationErrors(error) : undefined;
+  const problem = error && typeof error === "object" && "problemType" in error
+    ? { type: String(error.problemType), ...( "code" in error ? { code: String(error.code) } : {}) }
+    : undefined;
   response
     .status(status)
     .type("application/problem+json")
-    .json(createProblemDetails(status, detail, request.path, errors));
+    .json(createProblemDetails(status, detail, request.path, errors, problem));
 };

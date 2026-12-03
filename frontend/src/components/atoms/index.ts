@@ -11,3 +11,4 @@ export * from "./Select";
 export * from "./Spinner";
 export * from "./Text";
 export * from "./VisuallyHidden";
+export * from "./RequestError";

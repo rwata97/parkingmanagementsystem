@@ -99,7 +99,7 @@ export const raffleCycle = pgTable("raffle_cycle", {
 export const cycleAction = pgTable("cycle_action", {
   id: uuid("id").defaultRandom().primaryKey(),
   cycleId: uuid("cycle_id").notNull().references(() => raffleCycle.id, { onDelete: "restrict" }),
-  actorId: text("actor_id").notNull().references(() => user.id, { onDelete: "restrict" }),
+  actorId: text("actor_id").references(() => user.id, { onDelete: "restrict" }),
   action: cycleActionType("action").notNull(),
   reason: text("reason"),
   occurredAt: instant("occurred_at").notNull().defaultNow(),

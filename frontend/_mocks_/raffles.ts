@@ -189,6 +189,7 @@ export async function historyByResident(
   // all cycles this resident registered for
   const regCycles = db.registrations
     .filter((r) => r.residentId === residentId)
+    .filter((r) => db.raffles.some((raffle) => raffle.cycle === r.cycle))
     .map((r) => r.cycle);
   const uniqueCycles = Array.from(new Set(regCycles));
 

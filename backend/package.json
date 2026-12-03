@@ -14,7 +14,16 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:check": "drizzle-kit check",
-    "test": "node --import tsx --test src/*.test.ts"
+    "auth:check-schema": "npx --yes auth@1.7.22 check schema --config ./src/auth.ts",
+    "test": "node --import tsx --test src/*.test.ts",
+    "test:db": "npm run db:migrate && npm run auth:check-schema && node --import tsx --test src/integration/postgres.integration.test.ts",
+    "admin:promote": "tsx src/scripts/promote-admin.ts",
+    "seed:test-users": "tsx src/scripts/seed-test-users.ts",
+    "seed:test-residents": "tsx src/scripts/seed-test-residents.ts",
+    "seed:test-spots": "tsx src/scripts/seed-test-spots.ts",
+    "seed:test-registrations": "tsx src/scripts/seed-test-registrations.ts",
+    "test:advance-quarter": "tsx src/scripts/advance-test-quarter.ts",
+    "test:reset-clock": "tsx src/scripts/reset-test-clock.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.22",

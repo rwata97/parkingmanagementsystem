@@ -10,12 +10,14 @@ const useCurrentUserMock = vi.fn();
 const useLoginMock = vi.fn();
 const useRegisterMock = vi.fn();
 const useLogoutMock = vi.fn();
+const useDeleteAccountMock = vi.fn();
 
 vi.mock("@/hooks/useAuthQuery", () => ({
   useCurrentUser: (...args: unknown[]) => useCurrentUserMock(...args),
   useLogin: (...args: unknown[]) => useLoginMock(...args),
   useRegister: (...args: unknown[]) => useRegisterMock(...args),
   useLogout: (...args: unknown[]) => useLogoutMock(...args),
+  useDeleteAccount: (...args: unknown[]) => useDeleteAccountMock(...args),
 }));
 
 function createWrapper() {
@@ -27,6 +29,7 @@ function createWrapper() {
 describe("AuthProvider / useAuth", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    useDeleteAccountMock.mockReturnValue({ isPending: false, mutateAsync: vi.fn() });
   });
 
   it("should throw error if useAuth is used outside AuthProvider", () => {
@@ -138,7 +141,7 @@ describe("AuthProvider / useAuth", () => {
       name: "New User",
       email: "new@example.com",
       password: "secret",
-      vehicle: { plate: "ABC-123" },
+      vehicle: { type: "car" as const, plate: "ABC-123" },
     };
 
     await act(async () => {
