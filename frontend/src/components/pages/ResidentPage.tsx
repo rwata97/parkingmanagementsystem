@@ -3,7 +3,7 @@ import { Badge, Button, Heading, RequestError, Text } from "@/components/atoms";
 import { Table, Thead, Tbody, Tr, Th, Td } from "@/components/molecules";
 import { useNavigate } from "react-router-dom";
 import { Routes } from "@/Routes";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/components/auth/useAuth";
 import { useResidentRaffleHistory } from "@/hooks/useResidentRaffleHistory";
 import { useRegisterForRaffle } from "@/hooks/useRegisterForRaffle";
 import { useSpots } from "@/hooks/useSpots";

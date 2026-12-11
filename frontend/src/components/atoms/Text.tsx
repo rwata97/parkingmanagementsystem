@@ -1,10 +1,7 @@
 import { cn } from "@/lib/cn";
 
-type TextProps = {
+type TextProps = React.HTMLAttributes<HTMLElement> & {
   as?: React.ElementType;
-  className?: string;
-  children: React.ReactNode;
-  [key: string]: any;
 };
 
 export function Text({

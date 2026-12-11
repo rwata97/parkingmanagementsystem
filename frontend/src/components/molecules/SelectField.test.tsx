@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { SelectField } from "@/components/molecules/SelectField";
 
 type SelectFieldProps = React.ComponentProps<typeof SelectField>;

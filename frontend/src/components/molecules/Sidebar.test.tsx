@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Sidebar } from "@/components/molecules/Sidebar";
 
-vi.mock("@/components/auth/AuthProvider", () => ({
+vi.mock("@/components/auth/useAuth", () => ({
   useAuth: () => ({ logout: vi.fn().mockResolvedValue(undefined) }),
 }));
 
