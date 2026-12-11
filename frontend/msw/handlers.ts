@@ -4,24 +4,27 @@ import {
   getCurrentRaffle,
   getRaffles,
   getRafflesById,
-  getUser,
   getResidentRaffleHistory,
   getSpots,
   getResidents,
+  getAuthSession,
 } from "./handlers/get";
 
 import {
   postRegisterForRaffles,
   postRunRaffle,
-  postLogout,
-  postLogin,
-  postRegister,
   postResetRequest,
   postRequestResetConfirm,
+  postAuthSignIn,
+  postAuthSignUp,
+  postAuthSignOut,
 } from "./handlers/post";
+import { deleteAccount } from "./handlers/delete";
+import { putAccountVehicle } from "./handlers/put";
+import { raffleV1Handlers } from "./handlers/raffleV1";
 
 export interface HandlerConfig {
-  mockData?: any;
+  mockData?: unknown;
   operationName: string;
   handler?: HttpHandler;
 }
@@ -39,10 +42,6 @@ const queries: HandlerConfig[] = [
   {
     handler: getCurrentRaffle,
     operationName: "getCurrentRaffle",
-  },
-  {
-    handler: getUser,
-    operationName: "getUser",
   },
   {
     handler: getResidentRaffleHistory,
@@ -70,18 +69,6 @@ const mutations: HandlerConfig[] = [
     operationName: "postRunRaffle",
   },
   {
-    handler: postLogout,
-    operationName: "postLogout",
-  },
-  {
-    handler: postLogin,
-    operationName: "postLogin",
-  },
-  {
-    handler: postRegister,
-    operationName: "postRegister",
-  },
-  {
     handler: postResetRequest,
     operationName: "postResetRequest",
   },
@@ -91,9 +78,21 @@ const mutations: HandlerConfig[] = [
   },
 ];
 
-const handlers = [
-  ...queries.map((q) => q.handler),
-  ...mutations.map((m) => m.handler),
+export const backendContractHandlers: HttpHandler[] = [
+  ...raffleV1Handlers,
+  getAuthSession,
+  postAuthSignIn,
+  postAuthSignUp,
+  postAuthSignOut,
+  deleteAccount,
+  putAccountVehicle,
 ];
 
-export default handlers as HttpHandler[];
+const handlers: HttpHandler[] = [
+  ...raffleV1Handlers,
+  ...backendContractHandlers,
+  ...queries.flatMap((query) => query.handler ? [query.handler] : []),
+  ...mutations.flatMap((mutation) => mutation.handler ? [mutation.handler] : []),
+];
+
+export default handlers;

@@ -30,7 +30,8 @@ export function CheckboxGroup({
 
   const toggle = (val: string) => {
     const set = new Set(values);
-    set.has(val) ? set.delete(val) : set.add(val);
+    if (set.has(val)) set.delete(val);
+    else set.add(val);
     onChange(Array.from(set));
   };
 

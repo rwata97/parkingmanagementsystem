@@ -1,17 +1,12 @@
 import { UseQueryResult, useQuery } from "@tanstack/react-query";
-import { fetchAPI } from "@/lib/fetchAPI";
+import { raffleApi, type RaffleResult } from "@/services/raffleApi";
 
-export type Raffle = {
-  id: string;
-  cycle: string;
-  ranAt: string;
-  winners: Array<{ spotId: string; residentId: string }>;
-};
+export type Raffle = RaffleResult;
 
 export function useRafflesList(): UseQueryResult<Raffle[], Error> {
   return useQuery<Raffle[]>({
     queryKey: ["admin", "raffles", "list"],
-    queryFn: () => fetchAPI<Raffle[]>("/api/admin/raffles"),
+    queryFn: raffleApi.results,
     staleTime: 60_000,
   });
 }

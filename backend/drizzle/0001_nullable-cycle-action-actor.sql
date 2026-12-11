@@ -1,0 +1,1 @@
+ALTER TABLE "cycle_action" ALTER COLUMN "actor_id" DROP NOT NULL;

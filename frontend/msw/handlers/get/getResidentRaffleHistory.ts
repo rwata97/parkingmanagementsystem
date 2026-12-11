@@ -8,7 +8,7 @@ function getUserIdFromRequest(
 ): string | null {
   let token: string | null = null;
 
-  token = cookies["auth_token"] ?? null;
+  token = cookies["better-auth.session_token"] ?? null;
 
   if (!token) return null;
 
@@ -25,7 +25,21 @@ export const getResidentRaffleHistory: HttpHandler = http.get(
   "/api/resident/raffle-history",
 
   async ({ request, cookies }) => {
-    const userId = getUserIdFromRequest(request, cookies);
+    let userId = getUserIdFromRequest(request, cookies);
+
+    // In backend mode this legacy, still-mocked workflow can use the live
+    // Better Auth session without trusting a resident ID from the request.
+    if (!userId && cookies["better-auth.session_token"]) {
+      try {
+        const sessionResponse = await fetch(new URL("/api/v1/auth/get-session", request.url), {
+          headers: { cookie: request.headers.get("cookie") ?? "" },
+        });
+        const session = await sessionResponse.json() as { user?: { id?: string } } | null;
+        userId = session?.user?.id ?? null;
+      } catch {
+        userId = null;
+      }
+    }
 
     if (!userId) {
       return HttpResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -35,9 +49,9 @@ export const getResidentRaffleHistory: HttpHandler = http.get(
       const rows = await Raffles.historyByResident(userId);
 
       return HttpResponse.json(rows, { status: 200 });
-    } catch (e: any) {
+    } catch (error: unknown) {
       return HttpResponse.json(
-        { message: e?.message || "Failed to load history" },
+        { message: error instanceof Error ? error.message : "Failed to load history" },
 
         { status: 500 }
       );

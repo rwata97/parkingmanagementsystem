@@ -4,7 +4,7 @@ import * as Residents from "../../../_mocks_/residents";
 export interface HandlerConfig {
   operationName: string;
   handler: HttpHandler;
-  mockData?: any;
+  mockData?: unknown;
 }
 
 export const getResidents: HttpHandler = http.get(

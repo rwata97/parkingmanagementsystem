@@ -24,7 +24,6 @@ export function RadioGroup({
   helpText,
   inline,
 }: Props) {
-  const groupId = `${name}-group`;
   const helpId = helpText ? `${name}-help` : undefined;
   const errId = error ? `${name}-error` : undefined;
   const describedBy = [helpId, errId].filter(Boolean).join(" ") || undefined;

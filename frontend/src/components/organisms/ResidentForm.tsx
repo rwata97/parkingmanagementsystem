@@ -30,7 +30,7 @@ export function ResidentForm({ initial, onSubmit, submitting }: Props) {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const change = (k: keyof Resident, v: any) =>
+  const change = <K extends keyof Resident>(k: K, v: Resident[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
   const submit = (e: React.FormEvent) => {
@@ -75,7 +75,7 @@ export function ResidentForm({ initial, onSubmit, submitting }: Props) {
           id="vehicleType"
           label="Vehicle Type"
           value={form.vehicleType}
-          onChange={(e) => change("vehicleType", e.target.value)}
+          onChange={(e) => change("vehicleType", e.target.value as Resident["vehicleType"])}
           options={VEHICLE_OPTS}
         />
         {form.vehicleType !== "none" && (

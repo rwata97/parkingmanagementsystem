@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Routes } from "@/Routes";
 import { Button, Heading, Text } from "@/components/atoms";
 import { TextField } from "@/components/molecules";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/components/auth/useAuth";
+import type { VehicleDetails } from "@/hooks/useAuthQuery";
 
 type Role = "ADMIN" | "RESIDENT";
 
@@ -34,10 +35,13 @@ export default function RegisterPage() {
     if (vehicleType !== "NONE" && !vehiclePlate.trim())
       return setError("License plate is required for selected vehicle type");
 
-    const vehicle =
+    const vehicle: VehicleDetails | undefined =
       vehicleType === "NONE"
         ? undefined
-        : { type: vehicleType.toLowerCase(), plate: vehiclePlate.trim() }; // e.g. { type: 'car', plate: 'ABC123' }
+        : {
+            type: vehicleType.toLowerCase() as VehicleDetails["type"],
+            plate: vehiclePlate.trim(),
+          };
 
     setLoading(true);
     try {
@@ -49,8 +53,8 @@ export default function RegisterPage() {
       });
       const role = (res?.role as Role | undefined) ?? "RESIDENT";
       nav(role === "ADMIN" ? Routes.Admin : Routes.Home, { replace: true });
-    } catch (err: any) {
-      setError(err?.message ?? "Registration failed");
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "Registration failed");
     } finally {
       setLoading(false);
     }
@@ -94,7 +98,7 @@ export default function RegisterPage() {
             <select
               id="vehicleType"
               value={vehicleType}
-              onChange={(e) => setVehicleType(e.target.value as any)}
+              onChange={(e) => setVehicleType(e.target.value as typeof vehicleType)}
               className="w-full rounded-md border px-3 py-2 text-gray-600"
             >
               <option value="CAR">Car</option>

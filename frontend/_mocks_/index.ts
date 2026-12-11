@@ -7,6 +7,7 @@ import * as residents from "./residents";
 // (Optional) stub for assignments
 const assignments = {
   async listByResident(residentId: string) {
+    void residentId;
     return [];
   },
 };

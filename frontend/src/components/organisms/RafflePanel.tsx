@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Badge, Button, Text } from "@/components/atoms";
+import { Badge, Button, RequestError, Text } from "@/components/atoms";
 import { Fieldset } from "@/components/molecules";
 import { RunRaffleDialog } from "./RunRaffleDialog";
 
@@ -8,6 +8,11 @@ type Props = {
   nextRunAt?: string;
   registeredCount: number;
   totalResidents: number;
+  cycleId?: string;
+  cycleState?: string;
+  mutationError?: Error | null;
+  busy?: boolean;
+  onTransition?: (action: "start" | "close" | "reopen") => Promise<void>;
   onRunRaffle: () => Promise<void>; // trigger
 };
 
@@ -16,6 +21,11 @@ export function RafflePanel({
   nextRunAt,
   registeredCount,
   totalResidents,
+  cycleId,
+  cycleState,
+  mutationError,
+  busy = false,
+  onTransition,
   onRunRaffle,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -49,12 +59,18 @@ export function RafflePanel({
       </div>
 
       <div className="mt-4 flex justify-end">
-        <Button onClick={() => setOpen(true)}>Run Raffle</Button>
+        {cycleState === "scheduled" && <Button disabled={busy} onClick={() => void onTransition?.("start").catch(() => undefined)}>Open registration</Button>}
+        {cycleState === "registration_open" && <Button disabled={busy} onClick={() => void onTransition?.("close").catch(() => undefined)}>Close registration</Button>}
+        {cycleState === "registration_closed" && <Button disabled={busy} onClick={() => void onTransition?.("reopen").catch(() => undefined)}>Reopen registration</Button>}
+        {cycleState === "registration_closed" && <Button className="ml-2" disabled={busy || !cycleId} onClick={() => setOpen(true)}>Run Raffle</Button>}
       </div>
+
+      {mutationError && <div className="mt-4"><RequestError error={mutationError} /></div>}
 
       <RunRaffleDialog
         open={open}
         onClose={() => setOpen(false)}
+        error={mutationError}
         onConfirm={async () => {
           await onRunRaffle();
           setOpen(false);

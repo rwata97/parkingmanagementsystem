@@ -1,17 +1,12 @@
 import { UseQueryResult, useQuery } from "@tanstack/react-query";
-import { fetchAPI } from "@/lib/fetchAPI";
+import { raffleApi, type CurrentCycle } from "@/services/raffleApi";
 
-export type CurrentRaffle = {
-  cycle: string;
-  regOpen: boolean;
-  regClosesAt: string | null;
-  count: number;
-};
+export type CurrentRaffle = CurrentCycle;
 
 export function useCurrentRaffle(): UseQueryResult<CurrentRaffle, Error> {
   return useQuery<CurrentRaffle>({
     queryKey: ["raffles", "current"],
-    queryFn: () => fetchAPI<CurrentRaffle>("/api/raffles/current"),
+    queryFn: raffleApi.current,
     staleTime: 60_000,
   });
 }

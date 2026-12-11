@@ -2,166 +2,84 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { accountApi } from "@/services/accountApi";
+import { useCurrentUser, useLogin, useRegister, useLogout, useDeleteAccount, type User } from "./useAuthQuery";
 
-import {
-  useCurrentUser,
-  useLogin,
-  useRegister,
-  useLogout,
-  type User,
-} from "./useAuthQuery";
-
-import { fetchAPI } from "@/lib/fetchAPI";
-
-vi.mock("@/lib/api", () => ({
-  api: vi.fn(),
+vi.mock("@/services/accountApi", () => ({
+  accountApi: {
+    currentUser: vi.fn(),
+    signIn: vi.fn(),
+    signUp: vi.fn(),
+    signOut: vi.fn(),
+    deleteAccount: vi.fn(),
+    saveVehicle: vi.fn(),
+  },
 }));
 
-const apiMock = fetchAPI as unknown as ReturnType<typeof vi.fn>;
-
-// Helper to wrap hooks with a QueryClientProvider
-function createWrapper(queryClient: QueryClient) {
+function createWrapper(client = new QueryClient()) {
   return function Wrapper({ children }: { children: React.ReactNode }) {
-    return (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   };
 }
 
-describe("useAuthQuery hooks", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+const api = vi.mocked(accountApi);
+
+describe("auth hooks use the shared account API service", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("loads the current user from the service", async () => {
+    const user: User = { id: "u1", name: "Alice", email: "alice@example.com", role: "RESIDENT" };
+    api.currentUser.mockResolvedValueOnce(user);
+    const { result } = renderHook(() => useCurrentUser(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(api.currentUser).toHaveBeenCalledOnce();
+    expect(result.current.data).toEqual(user);
   });
 
-  describe("useCurrentUser", () => {
-    it("fetches the current user from /api/auth/me", async () => {
-      const mockUser: User = {
-        id: "u1",
-        name: "Alice",
-        email: "alice@example.com",
-        role: "RESIDENT",
-      };
-
-      apiMock.mockResolvedValueOnce(mockUser);
-
-      const queryClient = new QueryClient();
-      const wrapper = createWrapper(queryClient);
-
-      const { result } = renderHook(() => useCurrentUser(), { wrapper });
-
-      await waitFor(() => {
-        expect(result.current.isSuccess).toBe(true);
-      });
-
-      expect(apiMock).toHaveBeenCalledTimes(1);
-      expect(apiMock).toHaveBeenCalledWith("/api/auth/me");
-
-      expect(result.current.data).toEqual(mockUser);
-    });
+  it("signs in through the service and invalidates the current user", async () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    api.signIn.mockResolvedValueOnce({ token: "session", role: "ADMIN", userId: "u1", name: "Alice" });
+    const { result } = renderHook(() => useLogin(), { wrapper: createWrapper(queryClient) });
+    const credentials = { email: "alice@example.com", password: "secret6" };
+    await result.current.mutateAsync(credentials);
+    expect(api.signIn).toHaveBeenCalledWith(credentials);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["auth", "me"] });
   });
 
-  describe("useLogin", () => {
-    it("calls /api/auth/login with JSON body and invalidates auth/me on success", async () => {
-      const queryClient = new QueryClient();
-      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-      const wrapper = createWrapper(queryClient);
-
-      const mockResponse = {
-        token: "fake-token",
-        role: "ADMIN" as const,
-        userId: "u1",
-        name: "Admin User",
-      };
-
-      apiMock.mockResolvedValueOnce(mockResponse);
-
-      const { result } = renderHook(() => useLogin(), { wrapper });
-
-      const vars = {
-        email: "admin@example.com",
-        password: "password123",
-        vehicle: { plate: "ABC123" },
-      };
-
-      const data = await result.current.mutateAsync(vars);
-
-      expect(apiMock).toHaveBeenCalledTimes(1);
-      expect(apiMock).toHaveBeenCalledWith("/api/auth/login", {
-        method: "POST",
-        body: JSON.stringify(vars),
-      });
-
-      expect(data).toEqual(mockResponse);
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: ["auth", "me"],
-      });
-    });
+  it("registers with optional vehicle details through the service", async () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    api.signUp.mockResolvedValueOnce({ token: "session", role: "RESIDENT", userId: "u2", name: "Bob" });
+    const { result } = renderHook(() => useRegister(), { wrapper: createWrapper(queryClient) });
+    const input = {
+      name: "Bob",
+      email: "bob@example.com",
+      password: "secret6",
+      vehicle: { type: "car" as const, plate: "ABC123" },
+    };
+    await result.current.mutateAsync(input);
+    expect(api.signUp).toHaveBeenCalledWith(input);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["auth", "me"] });
   });
 
-  describe("useRegister", () => {
-    it("calls /api/auth/register with JSON body and invalidates auth/me on success", async () => {
-      const queryClient = new QueryClient();
-      const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
-
-      const wrapper = createWrapper(queryClient);
-
-      const mockResponse = {
-        token: "reg-token",
-        role: "RESIDENT" as const,
-        userId: "u2",
-        name: "Bob Resident",
-      };
-
-      apiMock.mockResolvedValueOnce(mockResponse);
-
-      const { result } = renderHook(() => useRegister(), { wrapper });
-
-      const vars = {
-        name: "Bob Resident",
-        email: "bob@example.com",
-        password: "supersecret",
-        vehicle: { plate: "XYZ999" },
-      };
-
-      const data = await result.current.mutateAsync(vars);
-
-      expect(apiMock).toHaveBeenCalledTimes(1);
-      expect(apiMock).toHaveBeenCalledWith("/api/auth/register", {
-        method: "POST",
-        body: JSON.stringify(vars),
-      });
-
-      expect(data).toEqual(mockResponse);
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: ["auth", "me"],
-      });
-    });
+  it("signs out and clears authenticated query state", async () => {
+    const queryClient = new QueryClient();
+    const remove = vi.spyOn(queryClient, "removeQueries");
+    api.signOut.mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useLogout(), { wrapper: createWrapper(queryClient) });
+    await result.current.mutateAsync();
+    expect(api.signOut).toHaveBeenCalledOnce();
+    expect(remove).toHaveBeenCalledWith({ queryKey: ["auth"] });
   });
 
-  describe("useLogout", () => {
-    it("calls /api/auth/logout and removes auth queries on success", async () => {
-      const queryClient = new QueryClient();
-      const removeSpy = vi.spyOn(queryClient, "removeQueries");
-
-      const wrapper = createWrapper(queryClient);
-
-      apiMock.mockResolvedValueOnce(undefined);
-
-      const { result } = renderHook(() => useLogout(), { wrapper });
-
-      await result.current.mutateAsync();
-
-      expect(apiMock).toHaveBeenCalledTimes(1);
-      expect(apiMock).toHaveBeenCalledWith("/api/auth/logout", {
-        method: "POST",
-      });
-
-      expect(removeSpy).toHaveBeenCalledWith({
-        queryKey: ["auth"],
-      });
-    });
+  it("deletes the signed-in account through the service and clears auth state", async () => {
+    const queryClient = new QueryClient();
+    const remove = vi.spyOn(queryClient, "removeQueries");
+    api.deleteAccount.mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useDeleteAccount(), { wrapper: createWrapper(queryClient) });
+    await result.current.mutateAsync("resident-password");
+    expect(api.deleteAccount).toHaveBeenCalledWith("resident-password");
+    expect(remove).toHaveBeenCalledWith({ queryKey: ["auth"] });
   });
 });

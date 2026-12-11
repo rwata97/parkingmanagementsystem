@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Routes } from "@/Routes";
 import { Button, Heading, Text } from "@/components/atoms";
 import { TextField } from "@/components/molecules";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/components/auth/useAuth";
 
 export default function LoginPage() {
   const { user, login } = useAuth(); // <-- also grab user from context
@@ -24,8 +24,8 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login({ email, password });
-    } catch (err: any) {
-      setError(err?.message ?? "Login failed");
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "Login failed");
     } finally {
       setLoading(false);
     }

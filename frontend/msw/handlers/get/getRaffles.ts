@@ -3,7 +3,7 @@ import * as Raffles from "../../../_mocks_/raffles";
 
 export const getRaffles: HttpHandler = http.get(
   "/api/admin/raffles",
-  async ({ request }) => {
+  async () => {
     const data = await Raffles.list();
     return HttpResponse.json(data, { status: 200 });
   }

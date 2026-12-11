@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Routes } from "@/Routes";
 import { Button, Heading, Text } from "@/components/atoms";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/components/auth/useAuth";
 
 export default function NotFound() {
   const { user } = useAuth();
