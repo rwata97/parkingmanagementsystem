@@ -9,6 +9,8 @@ export type ProblemDetails = {
   errors?: ApiValidationError[];
 };
 
+const apiBaseUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, "") ?? "";
+
 export class ApiError extends Error {
   readonly type?: string;
   readonly status: number;
@@ -31,8 +33,9 @@ export class ApiError extends Error {
 
 export async function fetchAPI<T>(url: string, options: RequestInit = {}): Promise<T> {
   let res: Response;
+  const requestUrl = apiBaseUrl && url.startsWith("/") ? `${apiBaseUrl}${url}` : url;
   try {
-    res = await fetch(url, {
+    res = await fetch(requestUrl, {
       ...options,
       credentials: "include",
       headers: { "Content-Type": "application/json", ...(options.headers || {}) },
