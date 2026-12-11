@@ -24,7 +24,7 @@ import { putAccountVehicle } from "./handlers/put";
 import { raffleV1Handlers } from "./handlers/raffleV1";
 
 export interface HandlerConfig {
-  mockData?: any;
+  mockData?: unknown;
   operationName: string;
   handler?: HttpHandler;
 }

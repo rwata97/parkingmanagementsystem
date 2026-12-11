@@ -1,8 +1,10 @@
 import { cn } from "@/lib/cn";
 import { forwardRef } from "react";
 
-export interface RadioProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {}
+export type RadioProps = Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "type"
+>;
 
 /**
  * NOTE ABOUT forwardRef:

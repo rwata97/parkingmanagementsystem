@@ -52,7 +52,11 @@ export default function AdminPage() {
     })) ?? [];
 
   // just cast the spots – they already match your ParkingGrid shape
-  const spots: SpotRow[] = (spotsQ.data as SpotRow[]) ?? [];
+  const spots: SpotRow[] = (spotsQ.data ?? []).map((spot) => ({
+    id: spot.id,
+    status: spot.status,
+    residentName: spot.residentId ?? undefined,
+  }));
 
   const registeredCount = currentRaffleQ.data?.count ?? 0;
 
@@ -162,7 +166,7 @@ export default function AdminPage() {
             Parking {loading ? "(loading…)" : ""}
           </h3>
           {spotsQ.error ? <p className="text-gray-600">Parking inventory could not be loaded. Use the retry button above.</p> : <ParkingGrid
-            spots={spots as any}
+            spots={spots}
             onSelect={(s) => console.log("clicked spot", s)}
           />}
         </section>

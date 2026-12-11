@@ -1,5 +1,5 @@
 import { Button, Text } from "@/components/atoms";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/components/auth/useAuth";
 
 export function Sidebar() {
   const { logout } = useAuth();

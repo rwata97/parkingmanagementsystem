@@ -120,6 +120,7 @@ export async function saveVehicle(token: string, vehicle: { type: string; plate:
 }
 
 export async function logout(_token?: string) {
+  void _token;
   await delay(150);
   return { ok: true };
 }
@@ -139,12 +140,15 @@ export async function deleteAccount(token: string, currentPassword: string) {
 }
 
 export async function requestPasswordReset(_email: string) {
+  void _email;
   await delay(200);
   // in a real API you'd issue a token via email; we just no-op
   return { ok: true };
 }
 
 export async function resetPassword(_token: string, _newPassword: string) {
+  void _token;
+  void _newPassword;
   await delay(200);
   // in a real API you'd verify token & update hash; we just no-op
   return { ok: true };

@@ -31,7 +31,7 @@ type Props<T> = {
   className?: string;
 };
 
-export function DataTable<T extends Record<string, any>>({
+export function DataTable<T extends object>({
   rows,
   columns,
   pageSize = 10,
@@ -74,7 +74,6 @@ export function DataTable<T extends Record<string, any>>({
     });
   }, [filtered, sort]);
 
-  const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
   const slice = sorted.slice((page - 1) * pageSize, page * pageSize);
 
   const toggleSort = (key: keyof T) => {

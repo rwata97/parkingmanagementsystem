@@ -49,9 +49,9 @@ export const getResidentRaffleHistory: HttpHandler = http.get(
       const rows = await Raffles.historyByResident(userId);
 
       return HttpResponse.json(rows, { status: 200 });
-    } catch (e: any) {
+    } catch (error: unknown) {
       return HttpResponse.json(
-        { message: e?.message || "Failed to load history" },
+        { message: error instanceof Error ? error.message : "Failed to load history" },
 
         { status: 500 }
       );

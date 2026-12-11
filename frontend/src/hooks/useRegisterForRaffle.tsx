@@ -5,10 +5,6 @@ import {
 } from "@tanstack/react-query";
 import { raffleApi } from "@/services/raffleApi";
 
-type RegisterPayload = {
-  residentId?: string;
-};
-
 export function useRegisterForRaffle(): UseMutationResult<unknown, Error, void> {
   const qc = useQueryClient();
 

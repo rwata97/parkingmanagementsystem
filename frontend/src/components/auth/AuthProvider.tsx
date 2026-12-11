@@ -1,31 +1,12 @@
-import { createContext, useCallback, useContext } from "react";
+import { useCallback } from "react";
 import {
   useCurrentUser,
   useLogin,
   useRegister,
   useLogout,
   useDeleteAccount,
-  User,
-  VehicleDetails,
 } from "@/hooks/useAuthQuery";
-
-type RegisterVars = {
-  name: string;
-  email: string;
-  password: string;
-  vehicle?: VehicleDetails;
-};
-
-type AuthContextValue = {
-  user: User | null;
-  loading: boolean;
-  login: (vars: { email: string; password: string }) => Promise<any>;
-  register: (vars: RegisterVars) => Promise<any>;
-  logout: () => Promise<void>;
-  deleteAccount: (currentPassword: string) => Promise<void>;
-};
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+import { AuthContext, type AuthContextValue, type RegisterVars } from "./authContext";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   // This runs on mount and after any invalidation, so on refresh it will
@@ -52,12 +33,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback(
-    async (vars: {
-      name: string;
-      email: string;
-      password: string;
-      vehicle?: VehicleDetails;
-    }) => {
+    async (vars: RegisterVars) => {
       const res = await registerMutation.mutateAsync(vars);
       await refetchMe();
       return res;
@@ -89,10 +65,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within <AuthProvider>");
-  return ctx;
 }
