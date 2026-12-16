@@ -6,6 +6,7 @@ import { EndpointsFactory } from "express-zod-api";
 import { z } from "zod";
 import { createApp } from "./app.js";
 import type { AppConfig } from "./config.js";
+import { getConfig } from "./config.js";
 import { createRaffleController } from "./controllers/raffle.controller.js";
 import { createProblemDetails, problemDetailsResultHandler } from "./http/problem-details.js";
 
@@ -15,8 +16,27 @@ const testConfig: AppConfig = {
   DATABASE_URL: "postgresql://parking:parking@localhost:5432/parking_management",
   BETTER_AUTH_SECRET: "test-secret-with-at-least-thirty-two-characters",
   BETTER_AUTH_URL: "http://localhost:4000",
-  FRONTEND_ORIGIN: "http://localhost:5173",
+  FRONTEND_ORIGINS: ["http://localhost:5173", "https://preview-l5hn--parkingmanagementsystem.amplify.app"],
 };
+
+test("FRONTEND_ORIGINS parses and validates an explicit origin allowlist", () => {
+  const config = getConfig({
+    NODE_ENV: "test",
+    DATABASE_URL: "postgresql://parking:parking@localhost:5432/parking_management",
+    BETTER_AUTH_SECRET: "test-secret-with-at-least-thirty-two-characters",
+    FRONTEND_ORIGINS: "https://parkingmanagementsystem.amplify.app, https://preview-l5hn--parkingmanagementsystem.amplify.app",
+  });
+  assert.deepEqual(config.FRONTEND_ORIGINS, [
+    "https://parkingmanagementsystem.amplify.app",
+    "https://preview-l5hn--parkingmanagementsystem.amplify.app",
+  ]);
+  assert.throws(() => getConfig({
+    NODE_ENV: "test",
+    DATABASE_URL: "postgresql://parking:parking@localhost:5432/parking_management",
+    BETTER_AUTH_SECRET: "test-secret-with-at-least-thirty-two-characters",
+    FRONTEND_ORIGINS: "https://example.com/path",
+  }));
+});
 
 async function withServer(app: ReturnType<typeof createApp>, run: (baseUrl: string) => Promise<void>) {
   const server: Server = createServer(app);
@@ -196,6 +216,32 @@ test("Better Auth is mounted before JSON parsing and its error is normalized", a
     const problem = await response.json() as { status: number; detail?: string };
     assert.equal(problem.status, 401);
     assert.equal(problem.detail, "Invalid credentials");
+  });
+});
+
+test("credentialed CORS allows both configured origins, rejects unknown origins, and handles preflight", async () => {
+  const app = createApp({ config: testConfig, checkDatabase: async () => undefined });
+  await withServer(app, async (baseUrl) => {
+    for (const origin of testConfig.FRONTEND_ORIGINS) {
+      const response = await fetch(`${baseUrl}/api/v1/auth/sign-in/email`, {
+        method: "OPTIONS",
+        headers: {
+          origin,
+          "access-control-request-method": "POST",
+          "access-control-request-headers": "content-type",
+        },
+      });
+      assert.equal(response.status, 204);
+      assert.equal(response.headers.get("access-control-allow-origin"), origin);
+      assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+      assert.match(response.headers.get("access-control-allow-methods") ?? "", /POST/);
+      assert.match(response.headers.get("access-control-allow-headers") ?? "", /content-type/i);
+    }
+    const unknown = await fetch(`${baseUrl}/api/v1/auth/sign-in/email`, {
+      method: "OPTIONS",
+      headers: { origin: "https://unknown.example", "access-control-request-method": "POST" },
+    });
+    assert.equal(unknown.headers.get("access-control-allow-origin"), null);
   });
 });
 

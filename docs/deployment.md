@@ -13,9 +13,11 @@ The repository does not currently define a CI/CD provider or an automated deploy
 
 ## Production configuration
 
-The backend requires `DATABASE_URL` and `BETTER_AUTH_SECRET`; configure `BETTER_AUTH_URL` to the public backend origin and `FRONTEND_ORIGIN` to the deployed browser origin. `NODE_ENV` and `PORT` also configure runtime behavior. Provide secrets through the selected hosting platform's secret mechanism, not committed files, images, or logs. Production must not use the development credentials in `backend/compose.yaml` or `backend/.env.example`.
+The backend requires `DATABASE_URL` and `BETTER_AUTH_SECRET`; configure `BETTER_AUTH_URL` to the public backend origin and `FRONTEND_ORIGINS` to a comma-separated allowlist of deployed browser origins. For the temporary Amplify deployment, set it to `https://parkingmanagementsystem.amplify.app,https://preview-l5hn--parkingmanagementsystem.amplify.app`. Use exact origins without trailing slashes or paths. `NODE_ENV` and `PORT` also configure runtime behavior. Provide secrets through the selected hosting platform's secret mechanism, not committed files, images, or logs. Production must not use the development credentials in `backend/compose.yaml` or `backend/.env.example`.
 
-The deployed frontend must be served from an origin accepted by the API's credentialed CORS and authentication configuration. Cookie, CSRF, session-expiry, and origin details depend on the selected topology and are unresolved; see [Open Questions](open-questions.md).
+When changing backend environment values on EC2, update the environment source used by the running service and restart/redeploy the Node process. The app reads configuration at startup. Confirm both frontend origins with an `OPTIONS` preflight after restart; do not print secrets while checking the process environment.
+
+The deployed frontend must be served from an origin accepted by the API's credentialed CORS and authentication configuration. The same allowlist is used by Express CORS, Better Auth trusted origins, and controller-level origin checks. Cookie, CSRF, and session-expiry details depend on the selected topology and are unresolved; see [Open Questions](open-questions.md).
 
 ## Database migration and release sequence
 

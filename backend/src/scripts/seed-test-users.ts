@@ -21,7 +21,7 @@ async function ensureAccount(seed: SeedUser, requiredRole: "ADMIN" | "RESIDENT")
 
   await auth.api.signUpEmail({
     body: { name: seed.name, email: seed.email, password: seed.password },
-    headers: new Headers({ origin: config.FRONTEND_ORIGIN }),
+    headers: new Headers({ origin: config.FRONTEND_ORIGINS[0]! }),
   });
   return "created" as const;
 }
