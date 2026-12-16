@@ -4,7 +4,7 @@ import { attachRouting, createConfig, type Routing } from "express-zod-api";
 import { createOpenApiDocument } from "./api/openapi.js";
 import { createHealthController } from "./controllers/health.controller.js";
 import { createHealthService } from "./services/health.service.js";
-import type { AppConfig } from "./config.js";
+import { isAllowedFrontendOrigin, type AppConfig } from "./config.js";
 import { normalizeAuthErrors } from "./http/auth-error-normalizer.js";
 import { applicationErrorHandler, problemDetailsResultHandler } from "./http/problem-details.js";
 
@@ -27,7 +27,13 @@ export function createApp({ config, checkDatabase, authHandler, additionalRoutin
     },
   };
 
-  app.use(cors({ origin: config.FRONTEND_ORIGINS, credentials: true, optionsSuccessStatus: 204 }));
+  app.use(cors({
+    origin: (requestOrigin, callback) => {
+      callback(null, isAllowedFrontendOrigin(config.FRONTEND_ORIGINS, requestOrigin) ? requestOrigin : false);
+    },
+    credentials: true,
+    optionsSuccessStatus: 204,
+  }));
 
   // Better Auth must receive the untouched request stream before any body parser.
   if (authHandler) {

@@ -16,7 +16,11 @@ const testConfig: AppConfig = {
   DATABASE_URL: "postgresql://parking:parking@localhost:5432/parking_management",
   BETTER_AUTH_SECRET: "test-secret-with-at-least-thirty-two-characters",
   BETTER_AUTH_URL: "http://localhost:4000",
-  FRONTEND_ORIGINS: ["http://localhost:5173", "https://preview-l5hn--parkingmanagementsystem.amplify.app"],
+  FRONTEND_ORIGINS: [
+    "http://localhost:5173",
+    "https://parkingmanagementsystem.amplify.app",
+    "https://preview-l5hn--parkingmanagementsystem.amplify.app",
+  ],
 };
 
 test("FRONTEND_ORIGINS parses and validates an explicit origin allowlist", () => {
@@ -219,10 +223,13 @@ test("Better Auth is mounted before JSON parsing and its error is normalized", a
   });
 });
 
-test("credentialed CORS allows both configured origins, rejects unknown origins, and handles preflight", async () => {
+test("credentialed CORS reflects each Amplify origin, rejects unknown origins, and handles preflight", async () => {
   const app = createApp({ config: testConfig, checkDatabase: async () => undefined });
   await withServer(app, async (baseUrl) => {
-    for (const origin of testConfig.FRONTEND_ORIGINS) {
+    for (const origin of [
+      "https://parkingmanagementsystem.amplify.app",
+      "https://preview-l5hn--parkingmanagementsystem.amplify.app",
+    ]) {
       const response = await fetch(`${baseUrl}/api/v1/auth/sign-in/email`, {
         method: "OPTIONS",
         headers: {
