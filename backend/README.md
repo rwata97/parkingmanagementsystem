@@ -31,7 +31,7 @@ The local compose service uses the development-only `parking` username and passw
 | `DATABASE_URL` | PostgreSQL connection URL | Local Compose URL in `.env.example` |
 | `BETTER_AUTH_SECRET` | Better Auth signing/encryption secret | Required, minimum 32 characters |
 | `BETTER_AUTH_URL` | Public backend origin | `http://localhost:4000` |
-| `FRONTEND_ORIGIN` | Trusted browser origin for Better Auth | `http://localhost:5173` |
+| `FRONTEND_ORIGINS` | Comma-separated trusted browser origins for CORS, Better Auth, and controller checks | `http://localhost:5173` |
 
 ## Commands
 
@@ -53,7 +53,7 @@ After changing the Drizzle schema, run `npm run db:generate`, review the generat
 - `GET /api/v1/health` reports API and database readiness in its response body.
 - `GET /api/v1/openapi.json` publishes the API definition generated from express-zod-api endpoint schemas.
 - Better Auth handles email/password and server-managed sessions under `/api/v1/auth`. Its request handler is mounted before JSON body parsing.
-- Credentialed CORS is limited to `FRONTEND_ORIGIN`; production should set this to the deployed browser origin.
+- Credentialed CORS, Better Auth, and controller origin checks share the explicit `FRONTEND_ORIGINS` allowlist. Set it to comma-separated browser origins with no trailing slash or path.
 - Application and Better Auth JSON errors are normalized to RFC 9457 Problem Details with `application/problem+json`. Application validation errors include safe `path`, `code`, and `message` entries.
 - Drizzle owns the initial authentication and parking domain schema in a single migration history. The initial spot inventory is not seeded because its contents are still an open question.
 

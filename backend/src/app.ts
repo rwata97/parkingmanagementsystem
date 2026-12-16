@@ -27,7 +27,7 @@ export function createApp({ config, checkDatabase, authHandler, additionalRoutin
     },
   };
 
-  app.use(cors({ origin: config.FRONTEND_ORIGIN, credentials: true }));
+  app.use(cors({ origin: config.FRONTEND_ORIGINS, credentials: true, optionsSuccessStatus: 204 }));
 
   // Better Auth must receive the untouched request stream before any body parser.
   if (authHandler) {
