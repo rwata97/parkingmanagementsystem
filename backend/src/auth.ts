@@ -59,6 +59,14 @@ export const auth = betterAuth({
   },
   advanced: {
     useSecureCookies: config.NODE_ENV === "production",
+    cookies: {
+      session_token: {
+        attributes: {
+          sameSite: "none",
+          secure: true,
+        },
+      },
+    },
   },
   onAPIError: {
     onError: (error) => {

@@ -98,7 +98,14 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     const sessionRows = await db.select().from(session).where(eq(session.userId, createdUser.id));
     assert.ok(sessionRows.length > 0, "Signup should persist a server-managed session");
 
-    const cookies = signupResponse.headers.getSetCookie().map((cookie) => cookie.split(";", 1)[0]);
+    const setCookies = signupResponse.headers.getSetCookie();
+    const sessionSetCookie = setCookies.find((cookie) => cookie.includes("better-auth.session_token="));
+    assert(sessionSetCookie, "Better Auth should set the session token cookie");
+    assert.match(sessionSetCookie, /;\s*SameSite=None(?:;|$)/i);
+    assert.match(sessionSetCookie, /;\s*Secure(?:;|$)/i);
+    assert.match(sessionSetCookie, /;\s*HttpOnly(?:;|$)/i);
+
+    const cookies = setCookies.map((cookie) => cookie.split(";", 1)[0]);
     assert.ok(cookies.length > 0, "Signup should set a session cookie");
     const cookieHeader = cookies.join("; ");
 
