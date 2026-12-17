@@ -19,6 +19,52 @@ When changing backend environment values on EC2, update the environment source u
 
 The deployed frontend must be served from an origin accepted by the API's credentialed CORS and authentication configuration. The same allowlist is used by Express CORS, Better Auth trusted origins, and controller-level origin checks. Cookie, CSRF, and session-expiry details depend on the selected topology and are unresolved; see [Open Questions](open-questions.md).
 
+## One-time initial admin bootstrap
+
+Use this procedure only when the production database has no active administrator. The `admin:bootstrap` command creates a complete email/password account through Better Auth, promotes it, and verifies the result. It requires `NODE_ENV=production`, the explicit `--confirm-production-admin-bootstrap` flag, and an interactive terminal for a hidden password prompt. It refuses to overwrite an account with the target email and refuses to run if any active admin already exists. Do not use `seed:test-users` in production; its development-only guard remains in place.
+
+The bootstrap must run with the **same production environment file** configured for `parking-api.service`. First inspect only non-secret service metadata (do not request or print the service's `Environment` property):
+
+```sh
+sudo systemctl show parking-api.service --property=User --property=WorkingDirectory --property=EnvironmentFiles
+```
+
+Record the service user, working directory, and each environment-file path from that output. Do not use `systemctl show -p Environment`, `systemctl cat`, `env`, or `printenv` when those could display credentials. Confirm the bootstrap release has been deployed in the service working directory, then build its compiled script:
+
+```sh
+cd <WORKING_DIRECTORY>
+npm run build
+```
+
+Run the command in a temporary systemd unit so systemd loads the same `EnvironmentFile` without changing or restarting `parking-api.service`. Substitute the metadata values above, the absolute path to the `npm` executable available to the service account, and the chosen admin name/email. If the service has multiple `EnvironmentFiles`, pass one `--property=EnvironmentFile=<path>` option for each:
+
+```sh
+sudo systemd-run --wait --pty --collect \
+  --unit=parking-admin-bootstrap \
+  --property=User=<SERVICE_USER> \
+  --property=WorkingDirectory=<WORKING_DIRECTORY> \
+  --property=EnvironmentFile=<ENVIRONMENT_FILE> \
+  --property=Environment=NODE_ENV=production \
+  <ABSOLUTE_NPM_PATH> run admin:bootstrap -- \
+  --confirm-production-admin-bootstrap \
+  --email admin@example.com \
+  --name "Demo Administrator"
+```
+
+The password is entered only at the hidden terminal prompt. Never put it in the command, environment, shell history, or logs. The transient bootstrap unit exits after the operation; this procedure does not modify the `parking-api.service` unit or restart the running API.
+
+The script reports success only after querying the created record and confirming `role = ADMIN` and `deleted_at IS NULL`. For independent read-only verification, connect with the same protected production database configuration and run:
+
+```sql
+SELECT email, role, deleted_at
+FROM "user"
+WHERE lower(email) = lower('admin@example.com');
+```
+
+Expect exactly one row with `role` equal to `ADMIN` and `deleted_at` null. Then sign in through the application and confirm an admin-only page or API operation works. If signup succeeds but promotion fails, the script reports that partial state without printing the password; verify the account and use the existing `admin:promote` command only after operator review.
+
+Operational risks: the exact service user, working directory, environment-file path, and npm path depend on the EC2 unit and are not stored in this repository. The transient unit must be able to read the protected environment file and use the same database and Better Auth secret as the running service. Signup and promotion are separate writes, so a promotion failure can leave a resident account that requires the documented manual recovery. The hidden prompt requires a real TTY; do not run this command from a non-interactive automation.
+
 ## Database migration and release sequence
 
 1. Build and review the release, including any generated Drizzle migration SQL.

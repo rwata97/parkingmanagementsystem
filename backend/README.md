@@ -44,7 +44,10 @@ npm test             # Run backend foundation checks
 npm run db:generate  # Generate a reviewed Drizzle migration from the schema
 npm run db:migrate   # Apply committed Drizzle migrations
 npm run db:check     # Check migration ordering
+npm run admin:bootstrap -- --confirm-production-admin-bootstrap --email <email> --name <name>
 ```
+
+`admin:bootstrap` is a one-time production operation. It requires `NODE_ENV=production`, the explicit confirmation flag, and an interactive terminal; it prompts for the password without echoing it. It creates the account through Better Auth, promotes it, verifies the active `ADMIN` role, and refuses if the target account or any active admin already exists. See [the deployment guide](../docs/deployment.md#one-time-initial-admin-bootstrap) for EC2/systemd execution steps. The development-only test seed remains separate.
 
 After changing the Drizzle schema, run `npm run db:generate`, review the generated SQL, and commit the migration. Apply it with `npm run db:migrate`. Do not use Better Auth's migration command or Drizzle `push` against the production schema; Better Auth tables and application tables share the Drizzle migration history.
 

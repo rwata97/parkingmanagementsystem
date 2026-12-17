@@ -18,6 +18,7 @@
     "test": "node --import tsx --test src/*.test.ts",
     "test:db": "npm run db:migrate && npm run auth:check-schema && node --import tsx --test src/integration/postgres.integration.test.ts",
     "admin:promote": "tsx src/scripts/promote-admin.ts",
+    "admin:bootstrap": "node dist/scripts/bootstrap-admin.js",
     "seed:test-users": "tsx src/scripts/seed-test-users.ts",
     "seed:test-residents": "tsx src/scripts/seed-test-residents.ts",
     "seed:test-spots": "tsx src/scripts/seed-test-spots.ts",
