@@ -19,7 +19,7 @@ async function ensureResident(name: string, email: string, password: string) {
 
   await auth.api.signUpEmail({
     body: { name, email, password },
-    headers: new Headers({ origin: config.FRONTEND_ORIGIN }),
+    headers: new Headers({ origin: config.FRONTEND_ORIGINS[0]! }),
   });
   return "created" as const;
 }

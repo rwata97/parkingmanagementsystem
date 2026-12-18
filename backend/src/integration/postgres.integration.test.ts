@@ -84,7 +84,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
       method: "POST",
       headers: {
         "content-type": "application/json",
-        origin: config.FRONTEND_ORIGIN,
+        origin: config.FRONTEND_ORIGINS[0]!,
       },
       body: JSON.stringify({ name: "ADR 0001 Integration Test", email, password: "DatabaseTest123!" }),
     });
@@ -98,12 +98,19 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     const sessionRows = await db.select().from(session).where(eq(session.userId, createdUser.id));
     assert.ok(sessionRows.length > 0, "Signup should persist a server-managed session");
 
-    const cookies = signupResponse.headers.getSetCookie().map((cookie) => cookie.split(";", 1)[0]);
+    const setCookies = signupResponse.headers.getSetCookie();
+    const sessionSetCookie = setCookies.find((cookie) => cookie.includes("better-auth.session_token="));
+    assert(sessionSetCookie, "Better Auth should set the session token cookie");
+    assert.match(sessionSetCookie, /;\s*SameSite=None(?:;|$)/i);
+    assert.match(sessionSetCookie, /;\s*Secure(?:;|$)/i);
+    assert.match(sessionSetCookie, /;\s*HttpOnly(?:;|$)/i);
+
+    const cookies = setCookies.map((cookie) => cookie.split(";", 1)[0]);
     assert.ok(cookies.length > 0, "Signup should set a session cookie");
     const cookieHeader = cookies.join("; ");
 
     const sessionResponse = await fetch(`${baseUrl}/api/v1/auth/get-session`, {
-      headers: { cookie: cookieHeader, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: cookieHeader, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(sessionResponse.status, 200);
     const restored = await sessionResponse.json() as { user?: { id?: string } } | null;
@@ -111,12 +118,12 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
 
     const signoutResponse = await fetch(`${baseUrl}/api/v1/auth/sign-out`, {
       method: "POST",
-      headers: { cookie: cookieHeader, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: cookieHeader, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(signoutResponse.status, 200);
 
     const sessionAfterSignout = await fetch(`${baseUrl}/api/v1/auth/get-session`, {
-      headers: { cookie: cookieHeader, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: cookieHeader, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(sessionAfterSignout.status, 200);
     assert.equal(await sessionAfterSignout.json(), null);
@@ -132,7 +139,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
 
     const adminSignin = await fetch(`${baseUrl}/api/v1/auth/sign-in/email`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGIN },
+      headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGINS[0]! },
       body: JSON.stringify({ email, password: "DatabaseTest123!" }),
     });
     assert.equal(adminSignin.status, 200, await adminSignin.clone().text());
@@ -140,7 +147,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
 
     const deletionSignup = await fetch(`${baseUrl}/api/v1/auth/sign-up/email`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGIN },
+      headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGINS[0]! },
       body: JSON.stringify({ name: "ADR 0002 Deletion Test", email: deletionEmail, password: "DatabaseTest123!" }),
     });
     assert.equal(deletionSignup.status, 200, await deletionSignup.clone().text());
@@ -154,7 +161,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
 
     const secondRaffleSignup = await fetch(`${baseUrl}/api/v1/auth/sign-up/email`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGIN },
+      headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGINS[0]! },
       body: JSON.stringify({ name: "Second Raffle Resident", email: raffleSecondEmail, password: "DatabaseTest123!" }),
     });
     assert.equal(secondRaffleSignup.status, 200, await secondRaffleSignup.clone().text());
@@ -171,7 +178,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     await db.insert(spot).values({ id: reservedSpotId, status: "reserved" });
     await db.insert(spot).values({ id: maintenanceSpotId, status: "maintenance" });
     const currentCycleResponse = await fetch(`${baseUrl}/api/v1/raffles/current`, {
-      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(currentCycleResponse.status, 200, await currentCycleResponse.clone().text());
     const currentCycle = await currentCycleResponse.json() as { id: string; cycle: string; state: string; registered: boolean };
@@ -179,27 +186,27 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     assert.equal(currentCycle.registered, false);
 
     const forbiddenAdminList = await fetch(`${baseUrl}/api/v1/admin/raffles`, {
-      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(forbiddenAdminList.status, 403);
     const forbiddenResidentHistory = await fetch(`${baseUrl}/api/v1/resident/raffle-history`, {
-      headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(forbiddenResidentHistory.status, 403);
 
     if (currentCycle.state === "scheduled") {
       const start = await fetch(`${baseUrl}/api/v1/admin/cycles/${cycleId}/start`, {
-        method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+        method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
       });
       assert.equal(start.status, 200, await start.clone().text());
     }
     const invalidStart = await fetch(`${baseUrl}/api/v1/admin/cycles/${cycleId}/start`, {
-      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(invalidStart.status, 409);
 
     const register = () => fetch(`${baseUrl}/api/v1/raffles/register`, {
-      method: "POST", headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN },
+      method: "POST", headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     const registrationResponse = await register();
     assert.equal(registrationResponse.status, 200, await registrationResponse.clone().text());
@@ -207,7 +214,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     const duplicateRegistration = await register();
     assert.equal(duplicateRegistration.status, 200, await duplicateRegistration.clone().text());
     const secondRegistration = await fetch(`${baseUrl}/api/v1/raffles/register`, {
-      method: "POST", headers: { cookie: secondRaffleCookie, origin: config.FRONTEND_ORIGIN },
+      method: "POST", headers: { cookie: secondRaffleCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(secondRegistration.status, 200, await secondRegistration.clone().text());
     assert.equal((await db.select().from(registration).where(eq(registration.cycleId, cycleId))).length, 2);
@@ -229,19 +236,19 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     await db.insert(assignment).values({ cycleId: priorCycleId, resultId: priorResultId, residentId: secondRaffleUser.id, spotId: reservedSpotId });
 
     const close = await fetch(`${baseUrl}/api/v1/admin/cycles/${cycleId}/close`, {
-      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(close.status, 200, await close.clone().text());
     const reopen = await fetch(`${baseUrl}/api/v1/admin/cycles/${cycleId}/reopen`, {
-      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(reopen.status, 200, await reopen.clone().text());
     const closeAgain = await fetch(`${baseUrl}/api/v1/admin/cycles/${cycleId}/close`, {
-      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(closeAgain.status, 200, await closeAgain.clone().text());
     const run = () => fetch(`${baseUrl}/api/v1/admin/cycles/${cycleId}/run`, {
-      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     const [raffleResponse, retryResponse] = await Promise.all([run(), run()]);
     assert.equal(raffleResponse.status, 200, await raffleResponse.clone().text());
@@ -259,21 +266,21 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     assert.equal((await db.select().from(spot).where(eq(spot.id, reservedSpotId)))[0]?.status, "reserved");
     assert.equal((await db.select().from(spot).where(eq(spot.id, maintenanceSpotId)))[0]?.status, "maintenance");
     const currentAfterRegistration = await fetch(`${baseUrl}/api/v1/raffles/current`, {
-      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]! },
     }).then((response) => response.json()) as { registered: boolean };
     assert.equal(currentAfterRegistration.registered, true);
     const residentSpots = await fetch(`${baseUrl}/api/v1/spots?limit=100`, {
-      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]! },
     }).then((response) => response.json()) as { items: Array<{ id: string; residentId?: string }> };
     assert.equal(residentSpots.items.find((entry) => entry.id === spotId)?.residentId, deletionUser.id);
     assert.ok(residentSpots.items.every((entry) => entry.residentId === undefined || entry.residentId === deletionUser.id));
     const adminRaffles = await fetch(`${baseUrl}/api/v1/admin/raffles?limit=1`, {
-      headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     }).then((response) => response.json()) as { items: unknown[]; limit: number };
     assert.equal(adminRaffles.limit, 1);
     assert.equal(adminRaffles.items.length, 1);
     const adminCycles = await fetch(`${baseUrl}/api/v1/admin/cycles/list?limit=100`, {
-      headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     }).then((response) => response.json()) as { items: Array<{ id: string }>; limit: number };
     assert.equal(adminCycles.limit, 100);
     assert.ok(adminCycles.items.some((entry) => entry.id === cycleId));
@@ -308,7 +315,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
       state: "registration_closed",
     });
     const emptyRun = await fetch(`${baseUrl}/api/v1/admin/cycles/${emptyCycleId}/run`, {
-      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN },
+      method: "POST", headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(emptyRun.status, 409);
     assert.match(emptyRun.headers.get("content-type") ?? "", /application\/problem\+json/);
@@ -332,21 +339,21 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     assert.equal((await db.select().from(raffleResult).where(eq(raffleResult.cycleId, rollbackCycleId))).length, 0);
 
     const historyResponse = await fetch(`${baseUrl}/api/v1/resident/raffle-history?limit=1`, {
-      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN },
+      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]! },
     });
     assert.equal(historyResponse.status, 200, await historyResponse.clone().text());
     assert.equal((await historyResponse.json() as { items: Array<{ cycle: string; result: string }> }).items[0]?.result, "Selected");
 
     const anonymousDeletion = await fetch(`${baseUrl}/api/v1/account`, {
       method: "DELETE",
-      headers: { origin: config.FRONTEND_ORIGIN, "content-type": "application/json" },
+      headers: { origin: config.FRONTEND_ORIGINS[0]!, "content-type": "application/json" },
       body: JSON.stringify({ currentPassword: "DatabaseTest123!" }),
     });
     assert.equal(anonymousDeletion.status, 401);
 
     const adminDeletion = await fetch(`${baseUrl}/api/v1/account`, {
       method: "DELETE",
-      headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGIN, "content-type": "application/json" },
+      headers: { cookie: adminCookie, origin: config.FRONTEND_ORIGINS[0]!, "content-type": "application/json" },
       body: JSON.stringify({ currentPassword: "DatabaseTest123!" }),
     });
     assert.equal(adminDeletion.status, 403);
@@ -360,7 +367,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
 
     const vehicleResponse = await fetch(`${baseUrl}/api/v1/account/vehicle`, {
       method: "PUT",
-      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN, "content-type": "application/json" },
+      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]!, "content-type": "application/json" },
       body: JSON.stringify({ type: "car", plate: "ADR2-TEST" }),
     });
     assert.equal(vehicleResponse.status, 200, await vehicleResponse.clone().text());
@@ -368,7 +375,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
 
     const wrongPassword = await fetch(`${baseUrl}/api/v1/account`, {
       method: "DELETE",
-      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN, "content-type": "application/json" },
+      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]!, "content-type": "application/json" },
       body: JSON.stringify({ currentPassword: "wrong-password" }),
     });
     assert.equal(wrongPassword.status, 400);
@@ -383,7 +390,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
 
     const deletionResponse = await fetch(`${baseUrl}/api/v1/account`, {
       method: "DELETE",
-      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGIN, "content-type": "application/json" },
+      headers: { cookie: deletionCookie, origin: config.FRONTEND_ORIGINS[0]!, "content-type": "application/json" },
       body: JSON.stringify({ currentPassword: "DatabaseTest123!" }),
     });
     assert.equal(deletionResponse.status, 204, await deletionResponse.clone().text());
@@ -407,7 +414,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
     try {
       const tombstoneSignin = await fetch(`${baseUrl}/api/v1/auth/sign-in/email`, {
         method: "POST",
-        headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGIN },
+        headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGINS[0]! },
         body: JSON.stringify({ email: tombstone.email, password: "DatabaseTest123!" }),
       });
       assert.equal(tombstoneSignin.status, 401);
@@ -417,7 +424,7 @@ test("PostgreSQL readiness, migrations, and Better Auth session persistence", as
 
     const invalidDeletedSignin = await fetch(`${baseUrl}/api/v1/auth/sign-in/email`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGIN },
+      headers: { "content-type": "application/json", origin: config.FRONTEND_ORIGINS[0]! },
       body: JSON.stringify({ email: deletionEmail, password: "DatabaseTest123!" }),
     });
     assert.equal(invalidDeletedSignin.status, 401);

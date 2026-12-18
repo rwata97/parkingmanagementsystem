@@ -1,6 +1,6 @@
 import { EndpointsFactory } from "express-zod-api";
 import { z } from "zod";
-import type { AppConfig } from "../config.js";
+import { isAllowedFrontendOrigin, type AppConfig } from "../config.js";
 import { problemDetailsResultHandler } from "../http/problem-details.js";
 import { createRaffleService, RaffleServiceError } from "../services/raffle.service.js";
 
@@ -79,7 +79,7 @@ export function createRaffleController(authApi: RaffleAuthApi, config: AppConfig
     summary: "Register the signed-in resident for the open cycle",
     tag: "raffles",
     handler: async ({ ctx }) => {
-      if (ctx.raffleRequest.headers.origin !== config.FRONTEND_ORIGIN) fail(403, "UNTRUSTED_ORIGIN", "This request origin is not allowed.");
+      if (!isAllowedFrontendOrigin(config.FRONTEND_ORIGINS, ctx.raffleRequest.headers.origin)) fail(403, "UNTRUSTED_ORIGIN", "This request origin is not allowed.");
       const current = await authApi.getSession({ headers: requestHeaders(ctx.raffleRequest) });
       if (!current) fail(401, "UNAUTHORIZED", "A signed-in session is required.");
       if (current.user.role !== "RESIDENT") fail(403, "RESIDENT_REQUIRED", "Only residents can register for a raffle.");
@@ -185,7 +185,7 @@ export function createRaffleController(authApi: RaffleAuthApi, config: AppConfig
     summary: `${action[0]!.toUpperCase()}${action.slice(1)} cycle registration`,
     tag: "admin",
     handler: async ({ input, ctx }) => {
-      if (ctx.raffleRequest.headers.origin !== config.FRONTEND_ORIGIN) fail(403, "UNTRUSTED_ORIGIN", "This request origin is not allowed.");
+      if (!isAllowedFrontendOrigin(config.FRONTEND_ORIGINS, ctx.raffleRequest.headers.origin)) fail(403, "UNTRUSTED_ORIGIN", "This request origin is not allowed.");
       const current = await authApi.getSession({ headers: requestHeaders(ctx.raffleRequest) });
       if (!current) fail(401, "UNAUTHORIZED", "A signed-in session is required.");
       if (current.user.role !== "ADMIN") fail(403, "ADMIN_REQUIRED", "Administrator access is required.");
@@ -200,7 +200,7 @@ export function createRaffleController(authApi: RaffleAuthApi, config: AppConfig
     summary: "Run a closed raffle cycle once",
     tag: "admin",
     handler: async ({ input, ctx }) => {
-      if (ctx.raffleRequest.headers.origin !== config.FRONTEND_ORIGIN) fail(403, "UNTRUSTED_ORIGIN", "This request origin is not allowed.");
+      if (!isAllowedFrontendOrigin(config.FRONTEND_ORIGINS, ctx.raffleRequest.headers.origin)) fail(403, "UNTRUSTED_ORIGIN", "This request origin is not allowed.");
       const current = await authApi.getSession({ headers: requestHeaders(ctx.raffleRequest) });
       if (!current) fail(401, "UNAUTHORIZED", "A signed-in session is required.");
       if (current.user.role !== "ADMIN") fail(403, "ADMIN_REQUIRED", "Administrator access is required.");

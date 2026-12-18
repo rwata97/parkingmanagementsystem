@@ -13,7 +13,7 @@ export const auth = betterAuth({
   baseURL: config.BETTER_AUTH_URL,
   basePath: "/api/v1/auth",
   secret: config.BETTER_AUTH_SECRET,
-  trustedOrigins: [config.FRONTEND_ORIGIN],
+  trustedOrigins: config.FRONTEND_ORIGINS,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: authSchema,
@@ -59,6 +59,14 @@ export const auth = betterAuth({
   },
   advanced: {
     useSecureCookies: config.NODE_ENV === "production",
+    cookies: {
+      session_token: {
+        attributes: {
+          sameSite: "none",
+          secure: true,
+        },
+      },
+    },
   },
   onAPIError: {
     onError: (error) => {

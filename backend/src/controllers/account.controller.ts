@@ -1,6 +1,6 @@
 import { EndpointsFactory } from "express-zod-api";
 import { z } from "zod";
-import type { AppConfig } from "../config.js";
+import { isAllowedFrontendOrigin, type AppConfig } from "../config.js";
 import { problemDetailsResultHandler } from "../http/problem-details.js";
 import { AccountServiceError, createAccountService } from "../services/account.service.js";
 
@@ -39,7 +39,7 @@ export function createAccountController(authApi: AccountAuthApi, config: AppConf
     tag: "account",
     handler: async ({ input, ctx }) => {
       const { accountRequest: request, accountResponse: response } = ctx;
-      if (request.headers.origin !== config.FRONTEND_ORIGIN) {
+      if (!isAllowedFrontendOrigin(config.FRONTEND_ORIGINS, request.headers.origin)) {
         fail(403, "This request origin is not allowed.");
       }
 
@@ -77,7 +77,7 @@ export function createAccountController(authApi: AccountAuthApi, config: AppConf
     tag: "account",
     handler: async ({ input, ctx }) => {
       const { accountRequest: request } = ctx;
-      if (request.headers.origin !== config.FRONTEND_ORIGIN) {
+      if (!isAllowedFrontendOrigin(config.FRONTEND_ORIGINS, request.headers.origin)) {
         fail(403, "This request origin is not allowed.");
       }
       const current = await authApi.getSession({ headers: requestHeaders(request) });

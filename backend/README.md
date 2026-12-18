@@ -31,7 +31,7 @@ The local compose service uses the development-only `parking` username and passw
 | `DATABASE_URL` | PostgreSQL connection URL | Local Compose URL in `.env.example` |
 | `BETTER_AUTH_SECRET` | Better Auth signing/encryption secret | Required, minimum 32 characters |
 | `BETTER_AUTH_URL` | Public backend origin | `http://localhost:4000` |
-| `FRONTEND_ORIGIN` | Trusted browser origin for Better Auth | `http://localhost:5173` |
+| `FRONTEND_ORIGINS` | Comma-separated trusted browser origins for CORS, Better Auth, and controller checks | `http://localhost:5173` |
 
 ## Commands
 
@@ -44,7 +44,10 @@ npm test             # Run backend foundation checks
 npm run db:generate  # Generate a reviewed Drizzle migration from the schema
 npm run db:migrate   # Apply committed Drizzle migrations
 npm run db:check     # Check migration ordering
+npm run admin:bootstrap -- --confirm-production-admin-bootstrap --email <email> --name <name>
 ```
+
+`admin:bootstrap` is a one-time production operation. It requires `NODE_ENV=production`, the explicit confirmation flag, and an interactive terminal; it prompts for the password without echoing it. It creates the account through Better Auth, promotes it, verifies the active `ADMIN` role, and refuses if the target account or any active admin already exists. See [the deployment guide](../docs/deployment.md#one-time-initial-admin-bootstrap) for EC2/systemd execution steps. The development-only test seed remains separate.
 
 After changing the Drizzle schema, run `npm run db:generate`, review the generated SQL, and commit the migration. Apply it with `npm run db:migrate`. Do not use Better Auth's migration command or Drizzle `push` against the production schema; Better Auth tables and application tables share the Drizzle migration history.
 
@@ -53,7 +56,7 @@ After changing the Drizzle schema, run `npm run db:generate`, review the generat
 - `GET /api/v1/health` reports API and database readiness in its response body.
 - `GET /api/v1/openapi.json` publishes the API definition generated from express-zod-api endpoint schemas.
 - Better Auth handles email/password and server-managed sessions under `/api/v1/auth`. Its request handler is mounted before JSON body parsing.
-- Credentialed CORS is limited to `FRONTEND_ORIGIN`; production should set this to the deployed browser origin.
+- Credentialed CORS, Better Auth, and controller origin checks share the explicit `FRONTEND_ORIGINS` allowlist. Set it to comma-separated browser origins with no trailing slash or path.
 - Application and Better Auth JSON errors are normalized to RFC 9457 Problem Details with `application/problem+json`. Application validation errors include safe `path`, `code`, and `message` entries.
 - Drizzle owns the initial authentication and parking domain schema in a single migration history. The initial spot inventory is not seeded because its contents are still an open question.
 
