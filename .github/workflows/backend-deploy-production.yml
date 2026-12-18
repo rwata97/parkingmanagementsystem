@@ -1,1 +1,43 @@
 
+name: Deploy Backend - Production
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-deploy-production.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: backend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Production EC2
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_PRODUCTION_ROLE_ARN }}
+          aws-region: us-east-2
+
+      - name: Deploy backend through SSM
+        run: |
+          aws ssm send-command \
+            --instance-ids "i-07a80edceddaa85c4" \
+            --document-name "AWS-RunShellScript" \
+            --parameters 'commands=[
+              "cd /home/ec2-user/parkingmanagementsystem && git fetch origin main && git reset --hard origin/main",
+              "cd /home/ec2-user/parkingmanagementsystem/backend && npm ci && npm run build && npm run db:migrate",
+              "sudo systemctl restart parking-backend",
+              "sudo systemctl is-active parking-backend"
+            ]' \
+            --comment "Deploy Production backend from GitHub Actions"
