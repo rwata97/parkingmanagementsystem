@@ -89,11 +89,11 @@ The backend follows a Controller → Service → Model structure for application
 
 ## Further reading
 
+- [Deployment and operations guide](docs/deployment.md) — documents the reported Preview/Production EC2 model and distinguishes it from the repository's current pull request CI workflows.
 - [Onboarding guide](docs/onboarding.md)
 - [Development workflow](docs/development-workflow.md)
 - [Coding standards](docs/coding-standards.md)
 - [Contribution guide](docs/contributing.md)
-- [Deployment guide](docs/deployment.md)
 - [System architecture](docs/system-architecture.md)
 - [Project initiation and scope](docs/project-initiation.md)
 - [Architecture decisions](docs/adr/)
