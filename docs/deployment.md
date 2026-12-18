@@ -11,6 +11,16 @@ This guide separates repository-verified behavior from the intended/currently re
 
 The intended separation is by EC2 instance, runtime configuration, and PostgreSQL database. Each instance must have its own protected `.env` file and database credentials/`DATABASE_URL`; Preview must not point to the Production database. Use distinct Cloudflare Tunnel routes and GitHub deployment protections where configured. The repository does not define these resources or prove their current isolation. Confirm instance and database assignments, network access, tunnel routes, and environment protections operationally; do not add identifiers or endpoints here unless verified.
 
+## Frontend hosting: Amplify and EC2
+
+The deployment split is intended to be **frontend on AWS Amplify, backend API on EC2**. Amplify serves the built React single-page application; the Preview and Production backend instances run the Node.js API and connect to their respective PostgreSQL databases. Cloudflare Tunnel is the reported ingress route for the backend. Amplify and EC2 therefore serve different parts of the application and must be configured to connect to the matching environment.
+
+The repository includes `frontend/amplify.jsonc`, which defines `npm ci`, `npm run build`, `dist` as the output directory, and `/index.html` as the SPA fallback. This is Amplify build configuration, not proof of a live Amplify app, connected repository, branch mapping, domain, or successful deployment. The checked-in GitHub workflows do not deploy either Amplify or EC2.
+
+The frontend can use `VITE_API_URL` as an API base URL (`frontend/src/lib/fetchAPI.ts`); when it is unset, API paths are relative. The actual Amplify build-time value and how relative requests are routed to the API are not specified in the repository. For each environment, verify that the Amplify frontend points to the corresponding backend origin, and that backend `FRONTEND_ORIGINS` and `BETTER_AUTH_URL` match the deployed frontend/API origins. Do not invent or copy Preview origins into Production configuration. The backend allows credentialed CORS and validates frontend origins, so mismatched origins can break API and authentication requests.
+
+No separate Amplify app/branch IDs, build variables, domain assignments, or verified Amplify-to-EC2 routing are committed. Confirm whether Amplify branch deployments use `develop` for Preview and `main` for Production and whether builds are triggered automatically by Amplify or elsewhere. Treat those settings as operational configuration until verified in the AWS console.
+
 ## What CI/CD currently does
 
 The checked-in `.github/workflows/backend-ci.yml` and `frontend-ci.yml` both run on pull requests. Backend CI uses Node.js 22, installs with `npm ci`, runs `npm test`, and builds with `npm run build`. Frontend CI uses Node.js 22, installs with `npm ci`, runs tests, lint, and build. Both grant `contents: read`, cancel superseded runs for the same pull request, and do not deploy. There are no branch-push deployment triggers in these workflows.
