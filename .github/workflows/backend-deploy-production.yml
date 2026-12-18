@@ -37,23 +37,14 @@ jobs:
             --instance-ids "i-07a80edceddaa85c4" \
             --document-name "AWS-RunShellScript" \
             --parameters 'commands=[
-              "set -e",
-              "cd /home/ec2-user/parkingmanagementsystem",
-              "git fetch origin main",
-              "git reset --hard origin/main",
-              "cd backend",
-              "npm ci",
-              "npm run build",
-              "npm run db:migrate",
+              "sudo -u ec2-user git config --global --add safe.directory /home/ec2-user/parkingmanagementsystem",
+              "sudo -u ec2-user -H bash -lc \"cd /home/ec2-user/parkingmanagementsystem && git fetch origin main && git reset --hard origin/main && cd backend && npm ci && npm run build && npm run db:migrate\"",
               "sudo systemctl restart parking-backend",
               "sudo systemctl is-active --quiet parking-backend"
             ]' \
-            --comment "Deploy Production backend from GitHub Actions" \
             --query "Command.CommandId" \
             --output text)
-
           echo "command_id=$COMMAND_ID" >> "$GITHUB_OUTPUT"
-          echo "SSM command: $COMMAND_ID"
 
       - name: Wait for deployment
         run: |
