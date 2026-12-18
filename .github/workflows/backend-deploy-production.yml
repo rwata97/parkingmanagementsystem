@@ -1,4 +1,5 @@
 
+
 name: Deploy Backend - Production
 
 on:
@@ -29,15 +30,42 @@ jobs:
           role-to-assume: ${{ secrets.AWS_PRODUCTION_ROLE_ARN }}
           aws-region: us-east-2
 
-      - name: Deploy backend through SSM
+      - name: Send deployment command
+        id: deploy
         run: |
-          aws ssm send-command \
+          COMMAND_ID=$(aws ssm send-command \
             --instance-ids "i-07a80edceddaa85c4" \
             --document-name "AWS-RunShellScript" \
             --parameters 'commands=[
-              "cd /home/ec2-user/parkingmanagementsystem && git fetch origin main && git reset --hard origin/main",
-              "cd /home/ec2-user/parkingmanagementsystem/backend && npm ci && npm run build && npm run db:migrate",
+              "set -e",
+              "cd /home/ec2-user/parkingmanagementsystem",
+              "git fetch origin main",
+              "git reset --hard origin/main",
+              "cd backend",
+              "npm ci",
+              "npm run build",
+              "npm run db:migrate",
               "sudo systemctl restart parking-backend",
-              "sudo systemctl is-active parking-backend"
+              "sudo systemctl is-active --quiet parking-backend"
             ]' \
-            --comment "Deploy Production backend from GitHub Actions"
+            --comment "Deploy Production backend from GitHub Actions" \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "command_id=$COMMAND_ID" >> "$GITHUB_OUTPUT"
+          echo "SSM command: $COMMAND_ID"
+
+      - name: Wait for deployment
+        run: |
+          aws ssm wait command-executed \
+            --command-id "${{ steps.deploy.outputs.command_id }}" \
+            --instance-id "i-07a80edceddaa85c4"
+
+      - name: Show deployment result
+        if: always()
+        run: |
+          aws ssm get-command-invocation \
+            --command-id "${{ steps.deploy.outputs.command_id }}" \
+            --instance-id "i-07a80edceddaa85c4" \
+            --query '{Status:Status,Output:StandardOutputContent,Error:StandardErrorContent}' \
+            --output json || true
